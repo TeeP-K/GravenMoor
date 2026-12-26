@@ -2,11 +2,14 @@
 
 A dark, gothic 3D board game for four players, on phone and PC. You play against three computer rivals.
 
-Settle a moor of blackwood, silver, nightshade and bone. Trade for what you lack, stand guard against werewolves and vampires, and reach 14 points before the Long Night falls.
+Settle a moor of blackwood, silver, nightshade and bone. Trade for what you lack, stand guard against werewolves and vampires, and reach 10 points before the Long Night falls.
 
 ## Play it
 
-The game loads its art from files next to the page, so open it through a small web server:
+Play online: https://teep-k.github.io/GravenMoor/
+
+
+To run your own copy: the game loads its art from files next to the page, so open it through a small web server:
 
 ```
 python3 -m http.server 8000

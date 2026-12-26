@@ -1,8 +1,8 @@
 /* Rules engine for the valley. No drawing in here, so the page and the balance tests share it. */
-const GOODS=['blackwood','silver','nightshade','bone'],GOAL=14,AWARD=2;
+const GOODS=['blackwood','silver','nightshade','bone'],GOAL=10,AWARD=2;
 /* every player is dealt one hero at random; K holds each passive's strength, tuned with computer-only games */
 const HEROES=['highwayman','woodsman','hunter','peddler','gravedigger','mason','wayfarer','seer'];
-const K={early:[5,4,3,0],bite:1,howl:2,fee:2,pity:1,stone:1,free:1,start:{seer:[0,0,0,-1],gravedigger:[0,0,1,1],peddler:[0,0,1,0],mason:[0,-1,0,0]}};
+const K={early:[5,4,3,0],bite:1,howl:2,fee:2,pity:1,stone:1,free:1,start:{seer:[0,0,0,-1],gravedigger:[0,0,1,1],peddler:[1,0,1,0],mason:[1,-1,0,0],woodsman:[-1,0,0,0]}};
 const is=(s,p,h)=>s.P[p].hero===h;
 function cost(s,p,w){const c=[...COST[w]];if(w==='town'&&is(s,p,5))c[1]-=K.stone;if(w==='path'&&s.P[p].free)c[0]=c[1]=0;if(w==='omen'&&is(s,p,7))c[2]=0;return c}
 const COST={path:[1,1,0,0],village:[1,0,2,2],town:[0,3,2,0],omen:[0,0,1,1]};
@@ -15,7 +15,7 @@ const SHAPES=[{"at":[[6.59,-3.53],[5.58,-1.81],[3.75,-2.41],[4.6,-4.04],[5.08,0.
 /* every landmass can also turn up mirrored, turned half round, or both, so one shape gives four boards */
 const MAPS=[[1,1],[-1,1],[-1,-1],[1,-1]].flatMap(([a,b])=>SHAPES.map(m=>({...m,at:m.at.map(([x,z])=>[x*a,z*b])}))).map(m=>{const seen=new Set(),lands=m.face.map((f,id)=>({id,sites:f})),links=[];
  for(const f of m.face)f.forEach((a,k)=>{const b=f[(k+1)%4],key=a<b?a+'-'+b:b+'-'+a;if(!seen.has(key)){seen.add(key);links.push({a,b})}});
- return{at:m.at,face:m.face,lands,links,near:m.at.map((_,i)=>lands.filter(l=>l.sites.includes(i)).map(l=>l.id))}});
+ return{at:m.at,face:m.face,lands,links,next:m.at.map((_,i)=>links.filter(l=>l.a===i||l.b===i).map(l=>l.a===i?l.b:l.a)),near:m.at.map((_,i)=>lands.filter(l=>l.sites.includes(i)).map(l=>l.id))}});
 const at=s=>MAPS[s.map];
 /* omen cards: everything they do happens at once, in front of everyone */
 const OMENS=[{n:'The Night Watch',q:8,t:'A guard joins you. Guards keep werewolves away, and the most guards earns 2 points at the end.'},
@@ -24,7 +24,7 @@ const OMENS=[{n:'The Night Watch',q:8,t:'A guard joins you. Guards keep werewolv
  {n:'The Witches’ Bargain',q:2,t:'Every rival must hand you 1 card.'},
  {n:'The Crypt Opens',q:3,t:'You gain 1 of every resource.'},
  {n:'The Ghost Coach',q:2,t:'Your next road is free.'}];
-function newGame(n,seed,hero,map){const s={v:4,seed:seed|0,n,map:0,num:[],good:[],pity:[],site:[],link:[],P:[],deck:[],drew:false,open:null,turn:0,round:1,rolled:false,dice:[0,0],last:false,over:false};
+function newGame(n,seed,hero,map){const s={v:5,seed:seed|0,n,map:0,num:[],good:[],pity:[],site:[],link:[],P:[],deck:[],drew:false,open:null,turn:0,round:1,rolled:false,dice:[0,0],last:false,over:false};
  s.map=map??ri(s,MAPS.length);const m=at(s);s.site=m.at.map(()=>null);s.link=m.links.map(()=>-1);
  /* every game deals the goods and numbers afresh: an even share of each, shuffled over the lands. The same good may land side by side; only equal numbers are kept apart */
  const deal=(k)=>{const a=[];while(a.length<m.lands.length)a.push(...shuffle(s,k));return a.slice(0,m.lands.length)},touch=m.lands.map(l=>m.lands.filter(o=>o.id!==l.id&&o.sites.some(x=>l.sites.includes(x))).map(o=>o.id));
@@ -43,15 +43,17 @@ function income(s,p){const g=[0,0,0,0];s.site.forEach((x,i)=>{if(x&&x.p===p)for(
 /* the guild for a good belongs to whoever collects the most of it, if that is at least 3 lands' worth and nobody ties */
 function guild(s,g){let best=2,who=-1;for(let p=0;p<s.n;p++){const v=income(s,p)[g];if(v>best){best=v;who=p}else if(v===best)who=-1}return who}
 function reach(s,p){const r=new Set(),LINKS=at(s).links;s.site.forEach((x,i)=>x&&x.p===p&&r.add(i));s.link.forEach((o,i)=>{if(o===p){r.add(LINKS[i].a);r.add(LINKS[i].b)}});return r}
+/* villages need room: the spot must be empty, and so must every spot one road away, whoever owns them */
+const roomy=(s,i)=>!s.site[i]&&at(s).next[i].every(j=>!s.site[j]);
 function spots(s,p,w){const r=reach(s,p),LINKS=at(s).links;if(w==='path')return LINKS.map((_,i)=>i).filter(i=>s.link[i]<0&&(r.has(LINKS[i].a)||r.has(LINKS[i].b)));
- if(w==='village')return[...r].filter(i=>!s.site[i]);if(w==='town')return s.site.map((_,i)=>i).filter(i=>s.site[i]&&s.site[i].p===p&&!s.site[i].town);return[]}
+ if(w==='village')return[...r].filter(i=>roomy(s,i));if(w==='town')return s.site.map((_,i)=>i).filter(i=>s.site[i]&&s.site[i].p===p&&!s.site[i].town);return[]}
 const roadMemo=new Map();
 function longest(s,p){const own=s.link.map((o,i)=>o===p?i:'').join()+s.map;let v=roadMemo.get(own);if(v===undefined){v=walk(s,p);if(roadMemo.size>4000)roadMemo.clear();roadMemo.set(own,v)}return v}
 function walk(s,p){const LINKS=at(s).links,E=LINKS.map((l,i)=>i).filter(i=>s.link[i]===p),used=new Set();let best=0;
  const go=(at,n)=>{if(n>best)best=n;for(const i of E)if(!used.has(i)&&(LINKS[i].a===at||LINKS[i].b===at)){used.add(i);go(LINKS[i].a===at?LINKS[i].b:LINKS[i].a,n+1);used.delete(i)}};
  for(const i of new Set(E.flatMap(i=>[LINKS[i].a,LINKS[i].b])))go(i,0);return best}
 /* starting villages: any empty spot */
-const openSites=s=>s.site.map((_,i)=>i).filter(i=>!s.site[i]);
+const openSites=s=>s.site.map((_,i)=>i).filter(i=>roomy(s,i));
 function place(s,i){const p=s.draft.shift();s.site[i]={p,town:false};s.P[p].spot??=i;s.turn=s.draft.length?s.draft[0]:s.first}
 function bestStart(s,p){const inc=income(s,p),m=at(s);const mine=new Set();s.site.forEach((x,i)=>x&&x.p===p&&m.near[i].forEach(l=>mine.add(s.num[l])));
  const v=i=>{const g=new Set(),k=new Set();let a=0;for(const l of m.near[i]){a+=1;if(!inc[s.good[l]])g.add(s.good[l]);if(!mine.has(s.num[l]))k.add(s.num[l])}return a+g.size*.6+k.size*.25+rnd(s)*.7};
@@ -86,7 +88,7 @@ const merchantOpen=(s,p,g)=>{const w=guild(s,g);return w<0||w===p},fee=(s,p,g)=>
 function merchant(s,p,get,spare){const n=fee(s,p,get),left=spare.map(x=>Math.max(0,x)),pay=[0,0,0,0];if(total(left)<n)return null;for(let k=0;k<n;k++){const i=left.indexOf(Math.max(...left));left[i]--;pay[i]++}for(let i=0;i<4;i++)s.P[p].goods[i]-=pay[i];s.P[p].goods[get]++;return pay}
 const merchantAsks=(s,p,get)=>get.reduce((a,n,g)=>a+n*fee(s,p,g),0),merchantTakes=(s,p,give,get)=>total(get)>0&&total(give)===merchantAsks(s,p,get);
 function merchantSwap(s,p,give,get){for(let i=0;i<4;i++)s.P[p].goods[i]+=get[i]-give[i]}
-function endTurn(s){s.turn=(s.turn+1)%s.n;s.rolled=false;s.drew=false;if(s.turn===s.first){if(s.last)s.over=true;else s.round++}}
+function endTurn(s){s.turn=(s.turn+1)%s.n;s.rolled=false;s.drew=false;if(s.turn===s.first){/* the Long Night also falls by itself after round 15, in case the moor fills up */if(s.last||s.round>=15)s.over=true;else s.round++}}
 /* the Long Night: three awards, shared if tied */
 function festival(s){const A=[['Farthest road',s.P.map((_,p)=>longest(s,p))],['Strongest guard',s.P.map(x=>x.guards)],['Sharpest trader',s.P.map(x=>x.trades)]].map(([name,v])=>{const m=Math.max(...v),w=m>0?v.map((x,i)=>x===m?i:-1).filter(i=>i>=0):[];return{name,v,w,pts:w.length===1?AWARD:1}});
  const total=s.P.map((_,p)=>score(s,p)+A.reduce((a,x)=>a+(x.w.includes(p)?x.pts:0),0)),m=Math.max(...total);
@@ -99,7 +101,7 @@ function goal(s,p){const LINKS=at(s).links,NEAR=at(s).near,G=s.P[p].goods,out=[]
  const vs=spots(s,p,'village');for(const i of vs)add('village',i,1.6+val(i)*.5);
  for(const i of spots(s,p,'town'))add('town',i,1.5+NEAR[i].length*.3);
  const L=longest(s,p),most=Math.max(...s.P.map((_,q)=>q===p?0:longest(s,q)));
- for(const i of spots(s,p,'path')){const k=LINKS[i];let v=0;for(const e of[k.a,k.b])if(!r.has(e)&&!s.site[e])v=Math.max(v,(1+val(e)*.5)*(vs.length?.45:1));if(L<=most){s.link[i]=p;if(longest(s,p)>L)v+=.35;s.link[i]=-1}if(v>.2)add('path',i,v)}
+ for(const i of spots(s,p,'path')){const k=LINKS[i];let v=0;/* a village spot is at least two roads off, so look one road further too */for(const e of[k.a,k.b])if(!r.has(e))for(const[t,f]of[[e,1],...at(s).next[e].map(x=>[x,.6])])if(!r.has(t)&&roomy(s,t))v=Math.max(v,f*(1+val(t)*.5)*(vs.length?.45:1));if(L<=most){s.link[i]=p;if(longest(s,p)>L)v+=.35;s.link[i]=-1}if(v>.2)add('path',i,v)}
  const gm=Math.max(...s.P.map((x,q)=>q===p?0:x.guards)),me=s.P[p].guards;if(!s.drew)add('omen',0,me<=gm?1.05:.6);
  return out.sort((a,b)=>b.score-a.score)}
 /* what a swap is worth to player q: positive means they come out ahead. give and get are amounts of all four goods, seen from the asker. */
