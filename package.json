@@ -1,0 +1,16 @@
+{
+  "name": "gravenmoor",
+  "version": "0.7.0",
+  "private": true,
+  "description": "A dark, gothic 3D board game for four players, for phone and PC",
+  "scripts": {
+    "build": "python3 build.py",
+    "start": "python3 -m http.server 8000",
+    "test": "node tests/play.js 390 760",
+    "balance": "node tests/balance.js 30"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "three": "0.160.0"
+  }
+}
