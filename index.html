@@ -157,10 +157,10 @@ body{font-size:17px;font-weight:500}h1,h2{letter-spacing:.01em}
 <script>
 {
 /* Rules engine for the valley. No drawing in here, so the page and the balance tests share it. */
-const GOODS=['blackwood','silver','nightshade','bone'],GOAL=10,AWARD=2;
+const GOODS=['blackwood','silver','nightshade','bone'],GOAL=14,AWARD=2;
 /* every player is dealt one hero at random; K holds each passive's strength, tuned with computer-only games */
 const HEROES=['highwayman','woodsman','hunter','peddler','gravedigger','mason','wayfarer','seer'];
-const K={early:[5,4,3,0],bite:1,howl:2,fee:2,pity:1,stone:1,free:1,start:{seer:[0,0,0,-1],gravedigger:[0,0,1,1],peddler:[1,0,1,0],mason:[1,-1,0,0],woodsman:[-1,0,0,0]}};
+const K={early:[4,3,3,0],bite:1,howl:2,fee:2,pity:1,stone:1,free:1,start:{seer:[0,0,0,-1],gravedigger:[0,0,1,1],peddler:[1,0,1,0],mason:[1,0,0,1],woodsman:[-1,0,0,0]}};
 const is=(s,p,h)=>s.P[p].hero===h;
 function cost(s,p,w){const c=[...COST[w]];if(w==='town'&&is(s,p,5))c[1]-=K.stone;if(w==='path'&&s.P[p].free)c[0]=c[1]=0;if(w==='omen'&&is(s,p,7))c[2]=0;return c}
 const COST={path:[1,1,0,0],village:[1,0,2,2],town:[0,3,2,0],omen:[0,0,1,1]};
@@ -246,7 +246,9 @@ const merchantOpen=(s,p,g)=>{const w=guild(s,g);return w<0||w===p},fee=(s,p,g)=>
 function merchant(s,p,get,spare){const n=fee(s,p,get),left=spare.map(x=>Math.max(0,x)),pay=[0,0,0,0];if(total(left)<n)return null;for(let k=0;k<n;k++){const i=left.indexOf(Math.max(...left));left[i]--;pay[i]++}for(let i=0;i<4;i++)s.P[p].goods[i]-=pay[i];s.P[p].goods[get]++;return pay}
 const merchantAsks=(s,p,get)=>get.reduce((a,n,g)=>a+n*fee(s,p,g),0),merchantTakes=(s,p,give,get)=>total(get)>0&&total(give)===merchantAsks(s,p,get);
 function merchantSwap(s,p,give,get){for(let i=0;i<4;i++)s.P[p].goods[i]+=get[i]-give[i]}
-function endTurn(s){s.turn=(s.turn+1)%s.n;s.rolled=false;s.drew=false;if(s.turn===s.first){/* the Long Night also falls by itself after round 15, in case the moor fills up */if(s.last||s.round>=15)s.over=true;else s.round++}}
+/* the moor is full once there is nowhere left for a village and every village is a castle, so nobody can score by building any more */
+const full=s=>!s.site.some((x,i)=>x?!x.town:roomy(s,i));
+function endTurn(s){if(full(s))s.last=true;s.turn=(s.turn+1)%s.n;s.rolled=false;s.drew=false;if(s.turn===s.first){/* the Long Night also falls by itself after round 20, in case the last few spots can't be reached */if(s.last||s.round>=20)s.over=true;else s.round++}}
 /* the Long Night: three awards, shared if tied */
 function festival(s){const A=[['Farthest road',s.P.map((_,p)=>longest(s,p))],['Strongest guard',s.P.map(x=>x.guards)],['Sharpest trader',s.P.map(x=>x.trades)]].map(([name,v])=>{const m=Math.max(...v),w=m>0?v.map((x,i)=>x===m?i:-1).filter(i=>i>=0):[];return{name,v,w,pts:w.length===1?AWARD:1}});
  const total=s.P.map((_,p)=>score(s,p)+A.reduce((a,x)=>a+(x.w.includes(p)?x.pts:0),0)),m=Math.max(...total);
@@ -400,7 +402,7 @@ const FOLK=[
  {n:'Vale',who:'the Monster Hunter',c:'#3f7fd0',text:'Nobody can take your cards, not even werewolves.'},
  {n:'Esme',who:'the Peddler',c:'#3f9d5c',text:'The merchant asks you for 1 card fewer. Start with 1 extra blackwood and nightshade.'},
  {n:'Osric',who:'the Gravedigger',c:'#8a4fd0',text:'Once a round, dig up 1 bone when a roll pays you nothing. Start with 1 extra nightshade and bone.'},
- {n:'Bram',who:'the Mason',c:'#8b95a8',text:'Castles cost you 1 less silver. Start with 1 extra blackwood but 1 silver fewer.'},
+ {n:'Bram',who:'the Mason',c:'#8b95a8',text:'Castles cost you 1 less silver. Start with 1 extra blackwood and bone.'},
  {n:'Isolde',who:'the Wayfarer',c:'#4fc4cf',text:'Your first road is free.'},
  {n:'Agnes',who:'the Seer',c:'#d9b93a',text:'Event cards cost you 1 bone and no nightshade, but you start with 1 bone fewer.'}];
 /* everyone is drawn from the same parts: background, coat, skin, what sits behind and on top of the head, eyes and mouth */
@@ -768,7 +770,9 @@ const NTH=['first','second'];
 async function drafting(t){while(t===run&&S.draft.length){const p=S.turn,k=NTH[S.draft.length>4?0:1];if(!p){busy=false;sfx('turn');banner(0,`Place your ${k} village`,'Gold spots are the best ones left');startMode();save();return true}
   busy=true;note=`${nm(p)} is choosing a ${k} village.`;draw();await wait(700);if(t!==run)return true;const i=bestStart(S,p);place(S,i);sfx('build');draw();pin(p,`${nm(p)}’s ${k} village`,...V.SITE[i]);chat(p,'build',.35);save();await wait(1000)}return t!==run}
 function startMode(at0){const open=openSites(S),m=at(S),mine=income(S,0),v=i=>{const g=new Set(m.near[i].map(l=>S.good[l]).filter(g=>!mine[g]));return m.near[i].length+g.size*.6},best=[...open].sort((a,b)=>v(b)-v(a)).slice(0,6);mode={w:'start',best,at:at0,t:at0===undefined?`<b>Place your ${NTH[S.draft.length>4?0:1]} village.</b> It collects from every land it touches, so look for a good mix.`:`This village would collect:<br>${landList(at0)}`};V?.mark('start',open,at0,best);draw()}
-let warned=false;function next(){endTurn(S);if(S.last&&!S.over&&!warned)warned=true;save()}
+let warned=false;function next(){endTurn(S);filled();save()}
+/* say so once when the game is ending because the moor has no room left */
+function filled(){if(S.last&&!S.over&&!warned){warned=true;if(S.P.every((_,p)=>score(S,p)<GOAL))tell1('The moor is full. The Long Night falls when this round ends.')}}
 async function loop(){const t=run;if(S.draft.length&&await drafting(t))return;if(S.open!==null){omen(S,S.turn);save()}
  while(t===run&&!S.over){const p=S.turn;if(p===0){busy=false;V?.wideView();if(!S.rolled){sfx('turn');banner(0,'Your turn',S.last?'Last one before the Long Night':'')}save();return draw()}
   busy=true;note=`${nm(p)}’s turn.`;draw();banner(p,`${nm(p)}’s turn`);await wait(800);if(t!==run)return;if(!S.rolled&&!await doRoll())return;const g=botTurn(S,p);let x=g.next(),asked=0;
@@ -808,7 +812,7 @@ const sky=()=>`<div class="sky">${[8,22,37,51,64,78,91].map((x,i)=>`<i style="le
 function menu(){if(NET)return netMenu();const on=S&&!S.over&&S.live;sheet(`${sky()}<div class="logo"><h1>Gravenmoor</h1><p>Build, bargain and stand guard<br>before the Long Night falls</p></div><div class="opts">${on?'<button class="btn go" data-x="1">Continue</button><button class="btn" data-new="1">New game</button>':'<button class="btn go" data-new="1">New game</button>'}${canNet()?`<button class="btn" data-friends="1">${lastSeat()?'Return to your friends':'Play with friends'}</button>`:''}<div class="two"><button class="btn" data-how="1">How to play</button><button class="btn" data-heroes="1">Heroes</button><button class="btn" data-cards="1">Event cards</button><button class="btn" data-set="1">Settings</button></div></div>`,d=>{if(d.new)guilds();if(d.friends){NV={v:'home',msg:''};friends()}if(d.how)how();if(d.set)settings();if(d.cards)page('Event cards',`<p>Draw one on your turn for 1 nightshade and 1 bone. It happens straight away.</p><div class="gal">${OMENS.map((_,c)=>omenCard(c)).join('')}</div>`);if(d.heroes)page('The heroes',FOLK.map((f,i)=>`<div class="deal"><span class="face" style="--c:${f.c};width:84px;height:84px">${pic(i,1)}</span><span><b style="font:700 21px/1.1 Grenze,serif;color:#f0dfba">${f.n} ${f.who}</b><br><span style="font-size:16px">${f.text}</span></span></div>`).join(''))},{lock:!on,title:true})}
 function settings(){const row=(k,n,t,v)=>`<div class="set"><span><b>${n}</b>${t}</span><button class="btn" data-${k}="1">${v}</button></div>`,oo=x=>x?'On':'Off';sheet(`<h2 style="text-align:center">Settings</h2>${RULE}${NET?.role==='g'?'':row('hard','Rivals',hard?'They plan every move.':'They leave you room to learn.',hard?'Sharp':'Relaxed')}${row('quick','Speed','How fast rivals take their turns.',quick?'Fast':'Normal')}${row('tips','Tips','Suggests a good next step.',oo(tips))}${row('music','Music','A quiet, eerie score.',oo(music))}${row('snd','Sounds','Dice, cards and creatures.',oo(sound))}<button class="btn go" data-back="1">Back</button>`,d=>{if(d.back)return menu();if(d.hard){hard=!hard;S?.net?ref?.S.P.forEach(x=>x.easy=!hard):S?.P.forEach((x,p)=>x.easy=p>0&&!hard)}if(d.tips){tips=!tips;S&&draw()}if(d.snd)sound=!sound;if(d.quick)quick=!quick;if(d.music){music=!music;music?musicOn():musicOff()}save();settings()},{lock:!S?.live,keep:true})}
 const page=(t,h)=>sheet(`<h2 style="text-align:center">${t}</h2>${RULE}${h}<button class="btn go" data-back="1">Back</button>`,d=>d.back&&menu(),{lock:!S?.live});
-function how(){page('How to play',`<div class="step">${face(0)}<span><b>Settle.</b> Everyone places two villages. A village collects from every land it touches. Villages must always be at least 2 roads apart, no matter whose they are.</span></div><div class="step">${face(1)}<span><b>Roll and collect.</b> The red die ${tk(4)} pays lands with a red number. The white die ${tk(10)} pays lands with a white one. You collect on everyone’s rolls, and castles collect double.</span></div><div class="step">${face(2)}<span><b>Trade.</b> Swap any mix of cards with your rivals. The merchant takes any 3 cards for 1, or 5 if a rival collects the most of what you want.</span></div><div class="step">${face(3)}<span><b>Build and draw.</b> Villages score 1 point and castles score 2. Event cards bring guards, gifts and monsters.</span></div><p>When someone reaches ${GOAL} points, everyone finishes the round. Then the Long Night gives 2 points each for the farthest unbroken road, the most guards and the most cards traded. Ties get 1 point each. The most points wins.</p>`)}
+function how(){page('How to play',`<div class="step">${face(0)}<span><b>Settle.</b> Everyone places two villages. A village collects from every land it touches. Villages must always be at least 2 roads apart, no matter whose they are.</span></div><div class="step">${face(1)}<span><b>Roll and collect.</b> The red die ${tk(4)} pays lands with a red number. The white die ${tk(10)} pays lands with a white one. You collect on everyone’s rolls, and castles collect double.</span></div><div class="step">${face(2)}<span><b>Trade.</b> Swap any mix of cards with your rivals. The merchant takes any 3 cards for 1, or 5 if a rival collects the most of what you want.</span></div><div class="step">${face(3)}<span><b>Build and draw.</b> Villages score 1 point and castles score 2. Event cards bring guards, gifts and monsters.</span></div><p>When someone reaches ${GOAL} points, or there’s no room left to build, everyone finishes the round. Then the Long Night gives 2 points each for the farthest unbroken road, the most guards and the most cards traded. Ties get 1 point each. The most points wins.</p>`)}
 function guilds(){begin();const h=S.P[0].hero,f=FOLK[h],foe=q=>`<div class="foe">${portrait(q)}<b>${F(q).n}</b>${F(q).text}</div>`;
  sheet(`<div class="dealt" style="--c:${f.c}">${pic(h,1)}<div><h2>${f.n} ${f.who}</h2><p>${f.text}</p></div></div><button class="btn go" data-start="1">Play as ${f.n}</button><button class="btn" data-again="1">Deal me another hero</button><h3 style="text-align:center">Your rivals</h3><div class="foes">${foe(1)}${foe(2)}${foe(3)}</div>`,d=>{if(d.start){close();S.live=1;save();draw();loop()}if(d.again)guilds()},{lock:true})}
 function begin(){run++;$('omen').hidden=true;const was=S?.map%SHAPES.length;do S=newGame(4,(Date.now()^Math.random()*1e9)|0);while(S.map%SHAPES.length===was);old=null;mode=null;talk={};warned=false;note='';S.P.forEach((x,p)=>x.easy=p>0&&!hard);V?.setup(S);V?.night(0);V?.mark('path',[]);V?.heat(S,null);busy=true;draw()}
@@ -886,7 +890,7 @@ async function tell({e,S:X},hurry){const t=()=>run,p=e.p,N=NET;
  if(hurry){S=X;$('omen').hidden=true;if(e.t==='roll')V?.setDice(e.d);return draw()}
  const now=run,here=()=>run===now&&NET===N;
  if(e.t==='roll'){busy=true;await doRoll({e,X});if(!here())return;S=X;return}
- S=X;const q=V?.SITE[S.P[p]?.spot];
+ S=X;const q=V?.SITE[S.P[p]?.spot];if(e.t==='turn')filled();
  if(e.t==='turn'){if(S.draft.length){note=p?`${nm(p)} is choosing a ${NTH[e.k>4?0:1]} village.`:'';return draw()}busy=true;if(!p)sfx('turn');note=p?`${nm(p)}’s turn.`:'';draw();if(!p)V?.wideView();banner(p,p?`${nm(p)}’s turn`:'Your turn',S.last?'Last one before the Long Night':'');return wait(p?800:350)}
  if(e.t==='place'){sfx('build');draw();pin(p,p?`${nm(p)}’s ${NTH[e.k]} village`:'Your village',...V.SITE[e.i]);chat(p,'build',.35);return wait(800)}
  if(e.t==='build'){sfx('build');note=p?`${nm(p)} built a ${w1(e.w)}.`:'';draw();pin(p,p?`${nm(p)} built a ${w1(e.w)}`:e.w==='path'?'Road built':'+1 point',...V.spotPos(e.w,e.at));if(S.last&&!warned){warned=true;banner(p,`${score(S,p)} points!`,'The Long Night falls when this round ends')}if(p&&e.w!=='path')chat(p,'build',.5);return wait(p?700:150)}
@@ -899,7 +903,7 @@ async function tell({e,S:X},hurry){const t=()=>run,p=e.p,N=NET;
  draw()}
 /* a short notice about the people, under the players */
 let nT=0,nText='';function tell1(t){nText=t;clearTimeout(nT);nT=setTimeout(()=>{nText='';status()},6000);status()}
-function status(){const N=NET,b=$('net'),h=N?.role==='g'&&N.started,t=!N?'':!N.live?'Your connection dropped. Reconnecting…':h&&N.on[0]===false?`Waiting for ${N.hn}, who is hosting. The game carries on when they’re back.`:h&&N.dark&&Date.now()-N.heard>6000&&!S?.over?`${N.hn} is hosting and their screen is off, so the game may be paused.`:nText;if(b.textContent!==t)b.textContent=t;b.hidden=!t}
+function status(){const N=NET,b=$('net'),h=N?.role==='g'&&N.started,t=!N?nText:!N.live?'Your connection dropped. Reconnecting…':h&&N.on[0]===false?`Waiting for ${N.hn}, who is hosting. The game carries on when they’re back.`:h&&N.dark&&Date.now()-N.heard>6000&&!S?.over?`${N.hn} is hosting and their screen is off, so the game may be paused.`:nText;if(b.textContent!==t)b.textContent=t;b.hidden=!t}
 setInterval(()=>NET&&status(),1000);
 /* what this seat can do now that the news has been shown */
 function settle(){const o=S.off,me=S.turn===0,N=NET;clearTimeout(N.sent);if(S.over)return;

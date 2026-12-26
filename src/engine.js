@@ -1,8 +1,8 @@
 /* Rules engine for the valley. No drawing in here, so the page and the balance tests share it. */
-const GOODS=['blackwood','silver','nightshade','bone'],GOAL=10,AWARD=2;
+const GOODS=['blackwood','silver','nightshade','bone'],GOAL=14,AWARD=2;
 /* every player is dealt one hero at random; K holds each passive's strength, tuned with computer-only games */
 const HEROES=['highwayman','woodsman','hunter','peddler','gravedigger','mason','wayfarer','seer'];
-const K={early:[5,4,3,0],bite:1,howl:2,fee:2,pity:1,stone:1,free:1,start:{seer:[0,0,0,-1],gravedigger:[0,0,1,1],peddler:[1,0,1,0],mason:[1,-1,0,0],woodsman:[-1,0,0,0]}};
+const K={early:[4,3,3,0],bite:1,howl:2,fee:2,pity:1,stone:1,free:1,start:{seer:[0,0,0,-1],gravedigger:[0,0,1,1],peddler:[1,0,1,0],mason:[1,0,0,1],woodsman:[-1,0,0,0]}};
 const is=(s,p,h)=>s.P[p].hero===h;
 function cost(s,p,w){const c=[...COST[w]];if(w==='town'&&is(s,p,5))c[1]-=K.stone;if(w==='path'&&s.P[p].free)c[0]=c[1]=0;if(w==='omen'&&is(s,p,7))c[2]=0;return c}
 const COST={path:[1,1,0,0],village:[1,0,2,2],town:[0,3,2,0],omen:[0,0,1,1]};
@@ -88,7 +88,9 @@ const merchantOpen=(s,p,g)=>{const w=guild(s,g);return w<0||w===p},fee=(s,p,g)=>
 function merchant(s,p,get,spare){const n=fee(s,p,get),left=spare.map(x=>Math.max(0,x)),pay=[0,0,0,0];if(total(left)<n)return null;for(let k=0;k<n;k++){const i=left.indexOf(Math.max(...left));left[i]--;pay[i]++}for(let i=0;i<4;i++)s.P[p].goods[i]-=pay[i];s.P[p].goods[get]++;return pay}
 const merchantAsks=(s,p,get)=>get.reduce((a,n,g)=>a+n*fee(s,p,g),0),merchantTakes=(s,p,give,get)=>total(get)>0&&total(give)===merchantAsks(s,p,get);
 function merchantSwap(s,p,give,get){for(let i=0;i<4;i++)s.P[p].goods[i]+=get[i]-give[i]}
-function endTurn(s){s.turn=(s.turn+1)%s.n;s.rolled=false;s.drew=false;if(s.turn===s.first){/* the Long Night also falls by itself after round 15, in case the moor fills up */if(s.last||s.round>=15)s.over=true;else s.round++}}
+/* the moor is full once there is nowhere left for a village and every village is a castle, so nobody can score by building any more */
+const full=s=>!s.site.some((x,i)=>x?!x.town:roomy(s,i));
+function endTurn(s){if(full(s))s.last=true;s.turn=(s.turn+1)%s.n;s.rolled=false;s.drew=false;if(s.turn===s.first){/* the Long Night also falls by itself after round 20, in case the last few spots can't be reached */if(s.last||s.round>=20)s.over=true;else s.round++}}
 /* the Long Night: three awards, shared if tied */
 function festival(s){const A=[['Farthest road',s.P.map((_,p)=>longest(s,p))],['Strongest guard',s.P.map(x=>x.guards)],['Sharpest trader',s.P.map(x=>x.trades)]].map(([name,v])=>{const m=Math.max(...v),w=m>0?v.map((x,i)=>x===m?i:-1).filter(i=>i>=0):[];return{name,v,w,pts:w.length===1?AWARD:1}});
  const total=s.P.map((_,p)=>score(s,p)+A.reduce((a,x)=>a+(x.w.includes(p)?x.pts:0),0)),m=Math.max(...total);

@@ -66,7 +66,7 @@ async function tell({e,S:X},hurry){const t=()=>run,p=e.p,N=NET;
  if(hurry){S=X;$('omen').hidden=true;if(e.t==='roll')V?.setDice(e.d);return draw()}
  const now=run,here=()=>run===now&&NET===N;
  if(e.t==='roll'){busy=true;await doRoll({e,X});if(!here())return;S=X;return}
- S=X;const q=V?.SITE[S.P[p]?.spot];
+ S=X;const q=V?.SITE[S.P[p]?.spot];if(e.t==='turn')filled();
  if(e.t==='turn'){if(S.draft.length){note=p?`${nm(p)} is choosing a ${NTH[e.k>4?0:1]} village.`:'';return draw()}busy=true;if(!p)sfx('turn');note=p?`${nm(p)}’s turn.`:'';draw();if(!p)V?.wideView();banner(p,p?`${nm(p)}’s turn`:'Your turn',S.last?'Last one before the Long Night':'');return wait(p?800:350)}
  if(e.t==='place'){sfx('build');draw();pin(p,p?`${nm(p)}’s ${NTH[e.k]} village`:'Your village',...V.SITE[e.i]);chat(p,'build',.35);return wait(800)}
  if(e.t==='build'){sfx('build');note=p?`${nm(p)} built a ${w1(e.w)}.`:'';draw();pin(p,p?`${nm(p)} built a ${w1(e.w)}`:e.w==='path'?'Road built':'+1 point',...V.spotPos(e.w,e.at));if(S.last&&!warned){warned=true;banner(p,`${score(S,p)} points!`,'The Long Night falls when this round ends')}if(p&&e.w!=='path')chat(p,'build',.5);return wait(p?700:150)}
@@ -79,7 +79,7 @@ async function tell({e,S:X},hurry){const t=()=>run,p=e.p,N=NET;
  draw()}
 /* a short notice about the people, under the players */
 let nT=0,nText='';function tell1(t){nText=t;clearTimeout(nT);nT=setTimeout(()=>{nText='';status()},6000);status()}
-function status(){const N=NET,b=$('net'),h=N?.role==='g'&&N.started,t=!N?'':!N.live?'Your connection dropped. Reconnecting…':h&&N.on[0]===false?`Waiting for ${N.hn}, who is hosting. The game carries on when they’re back.`:h&&N.dark&&Date.now()-N.heard>6000&&!S?.over?`${N.hn} is hosting and their screen is off, so the game may be paused.`:nText;if(b.textContent!==t)b.textContent=t;b.hidden=!t}
+function status(){const N=NET,b=$('net'),h=N?.role==='g'&&N.started,t=!N?nText:!N.live?'Your connection dropped. Reconnecting…':h&&N.on[0]===false?`Waiting for ${N.hn}, who is hosting. The game carries on when they’re back.`:h&&N.dark&&Date.now()-N.heard>6000&&!S?.over?`${N.hn} is hosting and their screen is off, so the game may be paused.`:nText;if(b.textContent!==t)b.textContent=t;b.hidden=!t}
 setInterval(()=>NET&&status(),1000);
 /* what this seat can do now that the news has been shown */
 function settle(){const o=S.off,me=S.turn===0,N=NET;clearTimeout(N.sent);if(S.over)return;
