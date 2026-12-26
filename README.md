@@ -1,6 +1,6 @@
 # Gravenmoor
 
-A dark, gothic 3D board game for four players, on phone and PC. You play against three computer rivals.
+A dark, gothic 3D board game for four players, on phone and PC. Play against computer rivals, or with up to three friends online.
 
 Settle a moor of blackwood, silver, nightshade and bone. Trade for what you lack, stand guard against werewolves and vampires, and reach 10 points before the Long Night falls.
 
@@ -8,6 +8,14 @@ Settle a moor of blackwood, silver, nightshade and bone. Trade for what you lack
 
 Play online: https://teep-k.github.io/GravenMoor/
 
+
+### With friends
+
+Tap **Play with friends**, host a game, and send the invite link or the four-letter code. Nobody needs an account. The computer plays any empty seat, and takes over when someone leaves.
+
+The host's device runs the game, so it waits whenever the host's page is closed or their phone is locked, and carries on when they come back. Every other player's device only ever receives its own hand. The host's device does hold everyone's cards, although the game never shows them.
+
+### Your own copy
 
 To run your own copy: the game loads its art from files next to the page, so open it through a small web server:
 
@@ -24,6 +32,9 @@ Then go to http://localhost:8000. You need an internet connection, because three
 | `index.html` | The finished game. It is built, so don't edit it by hand. |
 | `src/game.html` | The page: 3D table, panels, menus, sounds and effects |
 | `src/engine.js` | The rules, the landmasses and the computer rivals, with no drawing |
+| `src/referee.js` | Runs an online game on the host's device: checks moves, plays the computer seats, keeps hands secret |
+| `src/online.js` | The connection, the lobby and join screens, and trading with people |
+| `firebase/` | The Firebase project's public web config, and the database rules. Paste the rules into the Firebase console after changing them |
 | `src/models.json` | The 3D pieces and ground textures, packed for the page |
 | `art/` | Hero portraits, resource cards, event cards and title pictures |
 | `models/` | The original 3D pieces (`.glb`) and textures |
@@ -48,3 +59,5 @@ npm run balance
 ```
 
 `npm test` plays full games on a phone-sized screen and checks that a saved game resumes. `npm run balance` plays computer-only games and shows how often each hero wins.
+
+To test online games, run `npm run firebase` in one terminal (it needs Java) and `npm run test:online` in another. Four browsers play a whole game on a local copy of Firebase, with players and the host dropping out and coming back.
