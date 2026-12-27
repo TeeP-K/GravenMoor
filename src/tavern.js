@@ -1,14 +1,13 @@
-/* ---------- the tavern's own sounds: a crackling hearth, rain on the glass, low voices, thunder far away ---------- */
+/* ---------- the tavern's own sounds: a crackling hearth, rain on the glass, a low hum of company, thunder far away ---------- */
 let room0=null;
 function roomOn(){if(!ac||room0||!ambient||!out())return;const m=ac.createGain(),t=ac.currentTime,src=[];m.gain.setValueAtTime(.0001,t);m.gain.linearRampToValueAtTime(1,t+3);m.connect(ac.destination);
  const loop1=(type,f,q,v,wob,rate)=>{const b=ac.createBufferSource(),k=ac.createBiquadFilter(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();b.buffer=hiss;b.loop=true;k.type=type;k.frequency.value=f;k.Q.value=q;g.gain.value=v;l.frequency.value=rate;lg.gain.value=v*wob;l.connect(lg).connect(g.gain);b.connect(k).connect(g).connect(m);b.start(t,Math.random());l.start();src.push(b,l)};
  loop1('highpass',3800,.3,.011,.35,.11);loop1('bandpass',900,.6,.012,.4,.07);/* rain */loop1('lowpass',170,.5,.075,.45,.6);/* the fire breathing */
- const snap=()=>{const at2=ac.currentTime+.01,b=ac.createBufferSource(),k=ac.createBiquadFilter(),g=ac.createGain(),v=.02+Math.random()**3*.12;b.buffer=hiss;k.type='bandpass';k.frequency.value=1200+Math.random()*3200;k.Q.value=2.5;g.gain.setValueAtTime(v,at2);g.gain.exponentialRampToValueAtTime(.0001,at2+.025+Math.random()*.04);b.connect(k).connect(g).connect(m);b.start(at2,Math.random());b.stop(at2+.09)};
- /* a murmur is a string of soft vowels: two filters shape one buzzing voice */
- const murmur=()=>{const n=5+Math.random()*9|0,f0=80+Math.random()*75,o=ac.createOscillator(),a=ac.createBiquadFilter(),b=ac.createBiquadFilter(),g=ac.createGain(),far=ac.createBiquadFilter();let x=ac.currentTime+.02;o.type='sawtooth';a.type=b.type='bandpass';a.Q.value=5;b.Q.value=7;far.type='lowpass';far.frequency.value=900;g.gain.setValueAtTime(.0001,x);
-  for(let i=0;i<n;i++){const d=.12+Math.random()*.16,[p,q]=[[320,800],[520,1000],[400,1500],[650,1080],[300,1900]][Math.random()*5|0];o.frequency.setTargetAtTime(f0*(1+(Math.random()-.5)*.25-(i/n)*.12),x,.04);a.frequency.setTargetAtTime(p,x,.03);b.frequency.setTargetAtTime(q,x,.03);g.gain.linearRampToValueAtTime(.05*(1-.55*tense),x+d*.35);g.gain.linearRampToValueAtTime(.006,x+d);x+=d+(Math.random()<.15?.18:0)}
-  g.gain.linearRampToValueAtTime(.0001,x+.05);o.connect(a).connect(g);o.connect(b).connect(g);g.connect(far).connect(m);o.start();o.stop(x+.1)};
- const step=()=>{if(!room0)return;if(!document.hidden&&ac.state==='running'){const r=Math.random();if(r<.62)snap();if(r<.12)for(let i=0;i<4;i++)setTimeout(()=>room0&&snap(),i*45);if(r>.965-.02*(1-tense))murmur()}room0.timer=setTimeout(step,110+Math.random()*160)};room0={m,src};step()}
+ /* people talking in the next room is only a warm, steady hum: single voices came through a phone speaker as random blips */
+ loop1('bandpass',310,.9,.03,.3,.13);loop1('bandpass',540,1.1,.014,.45,.21);
+ /* embers: soft, low and never sharp enough to sound like a click */
+ const snap=()=>{const at2=ac.currentTime+.01,b=ac.createBufferSource(),k=ac.createBiquadFilter(),g=ac.createGain(),v=.015+Math.random()**2*.04,l=.05+Math.random()*.06;b.buffer=hiss;k.type='bandpass';k.frequency.value=500+Math.random()*900;k.Q.value=.8;g.gain.setValueAtTime(.0001,at2);g.gain.linearRampToValueAtTime(v,at2+.012);g.gain.exponentialRampToValueAtTime(.0001,at2+.012+l);b.connect(k).connect(g).connect(m);b.start(at2,Math.random());b.stop(at2+l+.04)};
+ const step=()=>{if(!room0)return;if(!document.hidden&&ac.state==='running'&&Math.random()<.45)snap();room0.timer=setTimeout(step,160+Math.random()*320)};room0={m,src};step()}
 function roomOff(){if(!room0)return;const{m,src,timer}=room0;clearTimeout(timer);room0=null;m.gain.cancelScheduledValues(ac.currentTime);m.gain.setValueAtTime(m.gain.value,ac.currentTime);m.gain.linearRampToValueAtTime(0,ac.currentTime+.6);setTimeout(()=>{src.forEach(o=>{try{o.stop()}catch(e){}});m.disconnect()},700)}
 addEventListener('pointerdown',()=>{try{ac&&roomOn()}catch(e){}},true);
 /* now and then lightning shows at the windows, and the thunder follows. It comes closer as the night deepens */

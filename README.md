@@ -32,6 +32,9 @@ Then go to http://localhost:8000. You need an internet connection, because three
 | `index.html` | The finished game. It is built, so don't edit it by hand. |
 | `src/game.html` | The page: 3D table, panels, menus, sounds and effects |
 | `src/engine.js` | The rules, the landmasses and the computer rivals, with no drawing |
+| `src/beast.js` | The Hollowhide: its skeleton, walk, roar and tracks |
+| `src/scenes.js`, `src/ending.js` | The cutscenes, the hunt and the ending |
+| `src/tavern.js`, `src/rivals.js` | The tavern's sounds and storyteller, and the rivals round the table |
 | `src/referee.js` | Runs an online game on the host's device: checks moves, plays the computer seats, keeps hands secret |
 | `src/online.js` | The connection, the lobby and join screens, and trading with people |
 | `firebase/` | The Firebase project's public web config, and the database rules. Paste the rules into the Firebase console after changing them |
