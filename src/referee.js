@@ -2,7 +2,7 @@
    move the players ask for, and tells each seat only what that seat may see. No drawing in here. */
 const LIMIT={turn:90,again:25,warn:30,away:12,ask:40,bot:20,pick:30};
 /* how long each kind of news takes to show, so the next one doesn't come too early */
-const SHOWN={deal:300,reveal:8600,hunt:1500,turn:1250,place:1100,roll:3750,draw:3500,omen:2400,trade:1300,merchant:1200,build:1050,road:800};
+const SHOWN={deal:300,open:10600,reveal:8600,hunt:1500,turn:1250,place:1100,roll:3750,draw:3500,omen:2400,trade:1300,merchant:1200,build:1050,road:800};
 /* the game as one seat sees it: that seat becomes seat 0, other hands become a number of cards, and the deck and dice stay secret */
 function seatView(S,v,e,sq){
  const r=q=>q===undefined||q===null||q<0?q:(q-v+S.n)%S.n,turnA=a=>a.map((_,i)=>a[(i+v)%S.n]);
@@ -27,7 +27,7 @@ class Referee{
  async say(e,ms){this.emit(e);await this.nap(ms??SHOWN[e.t==='build'&&e.w==='path'?'road':e.t]??0)}
  async nap(ms){await new Promise(r=>setTimeout(r,ms*this.pace()));/* nothing moves while the host is cut off from everyone */while(this.hold&&!this.dead)await new Promise(r=>setTimeout(r,200))}
  /* deal the heroes, then begin once everyone has looked, or after a while */
- async open(){this.ready=new Set();this.emit({t:'deal'});for(let i=0;i<60&&!this.dead&&this.S.P.some((_,p)=>this.here(p)&&!this.ready.has(p));i++)await this.nap(300);if(!this.dead)return this.run()}
+ async open(){this.ready=new Set();this.emit({t:'deal'});for(let i=0;i<60&&!this.dead&&this.S.P.some((_,p)=>this.here(p)&&!this.ready.has(p));i++)await this.nap(300);if(!this.dead){await this.say({t:'open'});return this.run()}}
  /* real seconds that passed, but a phone that was asleep doesn't use up anyone's time */
  tick(){const now=Date.now(),dt=Math.min(1,(now-this.last)/1000);this.last=now;if(this.hold)return;const S=this.S;
   S.P.forEach((x,p)=>this.gone[p]=x.away?(this.gone[p]||0)+dt:0);

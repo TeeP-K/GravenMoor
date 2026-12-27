@@ -5,7 +5,7 @@ function cutscene(beats,secs,after){if(scene)scene.end();return new Promise(done
  const step=()=>{if(over)return;const s=(performance.now()-t0)/1000/pace();while(i<beats.length&&beats[i][0]<=s){const[,w,f]=beats[i++];if(w!==null){say.classList.remove('in');void say.offsetWidth;say.textContent=w;say.classList.add('in');if(w)tellOut(w)}try{f?.()}catch(e){console.error(e)}}if(s>=secs)end();else me.timer=setTimeout(step,40)};
  function end(){if(over)return;over=true;clearTimeout(me.timer);if(scene===me)scene=null;o.hidden=true;document.body.classList.remove('scene');after?.();done()}
  $('skip').onclick=end;o.onclick=e=>{if(e.target.id!=='skip')$('skip').classList.add('on')};step()})}
-const tellOut=()=>{};
+const tellOut=t=>speakOut(t);
 
 /* the Hollowhide climbs out of the mire, the first time the game begins in earnest */
 function beastScene(){const S0=S,l=S.beast.at,[x,z]=V.LC[l];S.seen=1;return cutscene([

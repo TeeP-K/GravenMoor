@@ -70,6 +70,7 @@ async function tell({e,S:X},hurry){const t=()=>run,p=e.p,N=NET;
  if(e.t==='turn'){if(S.draft.length){note=p?`${nm(p)} is choosing a ${NTH[e.k>4?0:1]} village.`:'';return draw()}busy=true;if(!p)sfx('turn');note=p?`${nm(p)}’s turn.`:'';draw();if(!p)V?.wideView();banner(p,p?`${nm(p)}’s turn`:'Your turn',S.last?'Last one before the Long Night':'');return wait(p?1050:350)}
  if(e.t==='place'){sfx('build');draw();pin(p,p?`${nm(p)}’s ${NTH[e.k]} village`:'Your village',...V.SITE[e.i]);chat(p,'build',.35);return wait(800)}
  if(e.t==='build'){sfx('build');note=p?`${nm(p)} built a ${w1(e.w)}.`:'';draw();pin(p,p?`${nm(p)} built a ${w1(e.w)}`:e.w==='path'?'Road built':'+1 point',...V.spotPos(e.w,e.at));if(S.last&&!warned){warned=true;banner(p,`${score(S,p)} points!`,'The Long Night falls when this round ends')}if(p&&e.w!=='path')chat(p,'build',.5);return wait(p?700:150)}
+ if(e.t==='open'){busy=true;note='';saga=[];seen0=null;draw();return openScene()}
  if(e.t==='reveal'){busy=true;note='';S.seen=0;draw();await beastScene();return}
  if(e.t==='hunt'){hunted(p,e.n,e.land,e.won);return wait(e.won?p?3300:2600:p?1200:500)}
  if(e.t==='draw'){busy=true;draw();if(!p&&S.pick)return;await reveal(p,e.card);if(here()&&p&&e.card===2&&S.open!==null)note=`${nm(p)} is choosing a rival.`;return}
