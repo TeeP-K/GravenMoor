@@ -15,7 +15,7 @@ function seatView(S,v,e,sq){
  if(ev.mv)ev.mv=ev.mv.map(m=>({...m,from:r(m.from),to:r(m.to),g:m.from>=0&&m.to>=0&&m.from!==v&&m.to!==v?-1:m.g}));
  if(ev.won)ev.won={w:r(ev.won.w),help:ev.won.help.map(r)};
  if(ev.f)ev.f={awards:ev.f.awards.map(a=>({...a,v:turnA(a.v),w:a.w.map(r)})),total:turnA(ev.f.total),winner:r(ev.f.winner)};
- return{sq,e:ev,S:{v:5,net:1,gid:S.gid,n:S.n,map:S.map,num:S.num,good:S.good,pity:[],site:S.site.map(x=>x&&{p:r(x.p),town:x.town}),link:S.link.map(r),P,deck:S.deck.length,drew:S.drew,open:S.open??null,turn:r(S.turn),round:S.round,first:r(S.first),draft:S.draft.map(r),rolled:S.rolled,dice:S.dice,last:S.last,over:S.over,off,pick:!!S.pick&&S.turn===v,seen:S.seen,beast:S.beast?{at:S.beast.at,next:S.beast.next,need:S.beast.need,rest:S.beast.rest,fled:S.beast.fled,pot:turnA(S.beast.pot)}:null}}}
+ return{sq,e:ev,S:{v:5,net:1,gid:S.gid,n:S.n,map:S.map,num:S.num,good:S.good,pity:[],site:S.site.map(x=>x&&{p:r(x.p),town:x.town}),link:S.link.map(r),P,deck:S.deck.length,drew:S.drew,open:S.open??null,turn:r(S.turn),round:S.round,first:r(S.first),draft:S.draft.map(r),rolled:S.rolled,dice:S.dice,last:S.last,over:S.over,off,pick:!!S.pick&&S.turn===v,seen:S.seen,beast:S.beast?{at:S.beast.at,next:S.beast.next,need:S.beast.need,rest:S.beast.rest,fled:S.beast.fled,stay:S.beast.stay,pot:turnA(S.beast.pot)}:null}}}
 /* news(seat,text) sends a view to a seat; keep() saves the game; pace scales the pauses in tests */
 class Referee{
  constructor({S,sq=0,done={},news,keep=()=>{},pace=()=>1}){Object.assign(this,{S,sq,done,news,keep,pace,need:null,idle:0,slow:{},gone:{},dead:false,ids:sq});this.last=Date.now();this.clock=setInterval(()=>this.tick(),250)}
@@ -75,7 +75,7 @@ class Referee{
    if(a.t==='merchant'){merchantSwap(S,p,a.give,a.get);await this.say({t:'merchant',p,give:a.give,get:a.get})}
    if(a.t==='hunt'){const land=S.beast.at,won=hunt(S,p,a.give);await this.say({t:'hunt',p,n:total(a.give),land,won},won?3300:900)}
    if(a.t==='build'){build(S,p,a.w,a.i);await this.say({t:'build',p,w:a.w,at:a.i},300)}
-   if(a.t==='draw'){const card=draw1(S,p);let to;if(card===2&&targets(S,p).length){S.pick=true;this.emit({t:'draw',p,card});const x=await this.wait(p,a=>a.t==='pick'&&targets(S,p).includes(a.q),LIMIT.pick);if(this.dead)return;to=x?.q}else await this.say({t:'draw',p,card});if(this.dead)return;await this.finish(p,to)}}}
+   if(a.t==='draw'){const card=draw1(S,p);let to;if(picks(S,p,card).length){S.pick=true;this.emit({t:'draw',p,card});const x=await this.wait(p,a=>a.t==='pick'&&picks(S,p,card).includes(a.q),LIMIT.pick);if(this.dead)return;to=x?.q}else await this.say({t:'draw',p,card});if(this.dead)return;await this.finish(p,to)}}}
  price(q,p,give,get){const a=answer(this.S,q,p,give,get);return a.ok?(total(give)?'yes':'no'):a.want||'no'}
  async computer(p){const S=this.S;if(!S.rolled)await this.roll(p);if(this.dead)return;const g=botTurn(S,p);let x=g.next(),asked=0;
   while(!x.done&&!this.dead){const e=x.value;

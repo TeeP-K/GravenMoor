@@ -21,11 +21,20 @@ const at=s=>MAPS[s.map];
 function mend(s){const m=at(s);while(s.site.length<m.at.length)s.site.push(null);while(s.link.length<m.links.length)s.link.push(-1);for(let i=s.good.length;i<m.lands.length;i++){s.good.push(i%4);s.num.push(i%12+1)}return s}
 /* omen cards: everything they do happens at once, in front of everyone */
 const OMENS=[{n:'The Night Watch',q:8,t:'A guard joins you. Guards keep werewolves away, and the most guards earns 2 points at the end.'},
- {n:'Werewolf Attack',q:3,t:'Whoever has the fewest guards loses 2 cards.'},
- {n:'The Vampire Calls',q:3,t:'Send the vampire to a rival. It brings you back 1 of their cards.'},
- {n:'The Witches’ Bargain',q:2,t:'Every rival must hand you 1 card.'},
+ {n:'Werewolf Attack',q:3,m:1,t:'Whoever has the fewest guards loses 2 cards.'},
+ {n:'The Vampire Calls',q:3,m:1,t:'Send the vampire to a rival. It brings you back 1 of their cards.'},
+ {n:'The Witches’ Bargain',q:2,m:1,t:'Every rival must hand you 1 card.'},
  {n:'The Crypt Opens',q:3,t:'You gain 1 of every resource.'},
- {n:'The Ghost Coach',q:2,t:'Your next road is free.'}];
+ {n:'The Ghost Coach',q:2,t:'Your next road is free.'},
+ {n:'The Hunting Horn',q:2,t:'Choose a rival. The Hollowhide storms onto their best land and stays there until your next turn.'},
+ {n:'The Drowned Toll',q:2,m:1,t:'The drowned come to collect. Everyone holding 8 or more cards loses 3.'},
+ {n:'Candle in the Window',q:2,t:'You gain 1 silver. After dark, you gain 1 nightshade and 1 bone as well.'},
+ {n:'Harvest Supper',q:2,t:'Everyone gains 1 blackwood and 1 nightshade. You gain 1 bone too.'},
+ {n:'The Black Banquet',q:2,t:'Every rival with more points than you must hand you 1 card.'},
+ {n:'Fresh Tracks',q:2,t:'Your scouts add 2 to the hunt for the Hollowhide in your name. If it has fled, a guard joins you instead.'},
+ {n:'Will-o’-the-Wisps',q:2,t:'The wisps turn 2 of your most common card into 2 of your rarest.'},
+ {n:'The Grave Tide',q:2,m:1,t:'The dead rise against castles. Everyone loses 1 card for each castle they own beyond their number of guards.'}];
+const monster=c=>!!OMENS[c]?.m;
 function newGame(n,seed,hero,map){const s={v:5,seed:seed|0,n,map:0,num:[],good:[],pity:[],site:[],link:[],P:[],deck:[],drew:false,open:null,turn:0,round:1,rolled:false,dice:[0,0],last:false,over:false};
  s.map=map??ri(s,MAPS.length);const m=at(s);s.site=m.at.map(()=>null);s.link=m.links.map(()=>-1);
  /* every game deals the goods and numbers afresh: an even share of each, shuffled over the lands. The same good may land side by side; only equal numbers are kept apart */
@@ -78,7 +87,7 @@ function roll(s,d){s.dice=d||[1+ri(s,6),1+ri(s,6)];s.rolled=true;const[a,b]=s.di
 const HUNT={need:7,more:3,rest:4};
 const haunts=(s,l)=>!!s.beast&&s.beast.at===l;
 function prowl(s){const B=at(s).beside,b=s.beast??={at:-1,next:ri(s,B.length),need:HUNT.need,pot:s.P.map(()=>0),rest:0,fled:0};
- if(b.rest>0&&--b.rest>0)return;const from=b.at;b.at=b.next;const go=B[b.at].filter(l=>l!==from);b.next=(go.length?go:B[b.at])[ri(s,(go.length?go:B[b.at]).length)]}
+ if(b.stay>0){b.stay--;return}if(b.rest>0&&--b.rest>0)return;const from=b.at;b.at=b.next;const go=B[b.at].filter(l=>l!==from);b.next=(go.length?go:B[b.at])[ri(s,(go.length?go:B[b.at]).length)]}
 const canHunt=(s,p)=>!!s.beast&&s.beast.at>=0&&total(s.P[p].goods)>0;
 /* gives cards to the hunt; returns who won it if that was enough, or null */
 function hunt(s,p,give){const b=s.beast;give.forEach((n,g)=>s.P[p].goods[g]-=n);b.pot[p]+=total(give);b.lead=b.pot.some((n,q)=>q!==p&&n>=b.pot[p])?b.lead??p:p;if(total(b.pot)<b.need)return null;
@@ -89,7 +98,11 @@ const canDraw=(s,p)=>!s.drew&&can(s,p,'omen');
 /* night draws in as the leader nears the goal: 0 at dusk, 1 when the Long Night is about to fall */
 const gloom=s=>s.last?1:Math.max(0,Math.min(1,(Math.max(...s.P.map((_,p)=>score(s,p)))-3)/(GOAL-3)));
 const dark=s=>s.last||s.P.some((_,p)=>score(s,p)>=GOAL-4);
-function draw1(s,p){cost(s,p,'omen').forEach((c,i)=>s.P[p].goods[i]-=c);if(!s.deck.length)s.deck=shuffle(s,OMENS.flatMap((o,i)=>Array(o.q).fill(i)));s.drew=true;/* after dark, one calm card in three is swapped for a monster still in the deck */const m=s.deck.findIndex(c=>c>0&&c<4);let c=s.deck.pop();if(dark(s)&&(c<1||c>3)&&m>=0&&m<s.deck.length&&!ri(s,3))[c,s.deck[m]]=[s.deck[m],c];return s.open=c}
+function draw1(s,p){cost(s,p,'omen').forEach((c,i)=>s.P[p].goods[i]-=c);if(!s.deck.length)s.deck=shuffle(s,OMENS.flatMap((o,i)=>Array(o.q).fill(i)));s.drew=true;/* after dark, one calm card in three is swapped for a monster still in the deck */const m=s.deck.findIndex(monster);let c=s.deck.pop();if(dark(s)&&!monster(c)&&m>=0&&m<s.deck.length&&!ri(s,3))[c,s.deck[m]]=[s.deck[m],c];return s.open=c}
+/* the rivals this card lets you choose between, if it asks */
+const picks=(s,p,c)=>c===2?targets(s,p):c===6?s.P.map((_,q)=>q).filter(q=>q!==p):[];
+/* the land that pays this player best */
+const bestLand=(s,q)=>at(s).lands.map(l=>[l.sites.reduce((a,i)=>a+(s.site[i]?.p===q?s.site[i].town?2:1:0),0),l.id]).sort((a,b)=>b[0]-a[0])[0][1];
 const targets=(s,p)=>s.P.map((_,q)=>q).filter(q=>q!==p&&q>=0&&!is(s,q,2)&&total(s.P[q].goods)>0);
 function omen(s,p,to){const c=s.open,mv=[],take=(q,k,dest)=>{for(let i=0;i<k;i++){const G=s.P[q].goods,m=G.indexOf(Math.max(...G));if(!G[m])return;G[m]--;if(dest>=0){s.P[dest].goods[m]++;s.P[q].sore={p:dest,till:s.round+2}}mv.push({from:q,to:dest,g:m,n:1})}},gain=(g,n)=>{s.P[p].goods[g]+=n;mv.push({from:-1,to:p,g,n})};s.open=null;
  if(c===0)s.P[p].guards++;
@@ -98,6 +111,14 @@ function omen(s,p,to){const c=s.open,mv=[],take=(q,k,dest)=>{for(let i=0;i<k;i++
  if(c===3)for(const q of targets(s,p))take(q,1,p);
  if(c===4)for(let g=0;g<4;g++)gain(g,1);
  if(c===5)s.P[p].free++;
+ if(c===6&&s.beast){const R=picks(s,p,6);if(!R.includes(to))to=R.sort((a,b)=>score(s,b)-score(s,a))[0];const b=s.beast,l=bestLand(s,to),near=at(s).beside[l];b.at=l;b.rest=0;b.stay=s.n-1;b.next=near[ri(s,near.length)]}
+ if(c===7)s.P.forEach((x,q)=>total(x.goods)>=8&&!is(s,q,2)&&take(q,3,-1));
+ if(c===8){gain(1,1);if(dark(s)){gain(2,1);gain(3,1)}}
+ if(c===9){s.P.forEach((x,q)=>{for(const g of[0,2]){x.goods[g]++;mv.push({from:-1,to:q,g,n:1})}});gain(3,1)}
+ if(c===10)for(const q of targets(s,p))if(score(s,q)>score(s,p))take(q,1,p);
+ if(c===11){const b=s.beast;if(!b||b.at<0)s.P[p].guards++;else{b.pot[p]+=2;hunt(s,p,[0,0,0,0])}}
+ if(c===12){const G=s.P[p].goods,a=G.indexOf(Math.max(...G)),b=G.indexOf(Math.min(...G)),n=Math.min(2,G[a]-G[b]);if(n>0&&a!==b){G[a]-=n;mv.push({from:p,to:-1,g:a,n});gain(b,n)}}
+ if(c===13)s.P.forEach((x,q)=>{const n=s.site.filter(v=>v?.p===q&&v.town).length-x.guards;if(n>0&&!is(s,q,2))take(q,Math.min(n,4),-1)});
  /* the highwayman and the woodsman gain something whenever they draw */
  if(is(s,p,0)){const q=targets(s,p).sort((a,b)=>total(s.P[b].goods)-total(s.P[a].goods))[0];if(q!==undefined)take(q,K.bite,p)}
  if(is(s,p,1))gain(0,K.howl);

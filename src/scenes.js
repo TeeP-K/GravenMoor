@@ -41,3 +41,14 @@ function nightScene(){const n=V.candles,B=[[0,'The last hour burns low.',()=>{V.
  for(let i=0;i<n;i++)B.push([1.7+i*(3.4/n),null,()=>{V.snuff(i+1);sfx('snuff')}]);
  B.push([2.6,'One by one, the candles go out.',null],[5.3,who?`${nm(who)} built the most. But the night counts more than walls.`:'You built the most. But the night counts more than walls.',()=>{V.night(1);sfx('howl');V.shot({x:0,z:0,k:1,yaw:.14,pitch:.95},2800)}]);B.sort((a,b)=>a[0]-b[0]);
  return cutscene(B,8.8,()=>{V.night(1);V.snuff(Math.max(0,n-3));V.shot({x:0,z:0,k:1,yaw:0,pitch:1.12},900)})}
+
+/* ---------- what the newer event cards do on the table ---------- */
+function cardFx(c,mv,p){if(!V||c<6)return;const mine=q=>S.site.map((x,i)=>x?.p===q?V.SITE[i]:0).filter(Boolean),pop=(q,k,n,o)=>mine(q).forEach(([x,z],i)=>setTimeout(()=>V.burst(x,.7,z,k,n,o),i*110*pace())),hurt=[...new Set(mv.filter(m=>m.from>=0).map(m=>m.from))];
+ if(c===6){const l=S.beast?.at;if(l>=0){V.focus([V.LC[l]],.45);setTimeout(()=>{V.beast.roar();pin(-1,`The ${BNAME} stays here`,...V.LC[l])},1100*pace())}}
+ if(c===7){V.night(1);setTimeout(()=>V.night(S.over?1:0),2400*pace());hurt.forEach(q=>pop(q,['#8fe6f2','#3fb8c9','#eafcff'],24,{up:3.4,r:1.2}))}
+ if(c===8)pop(p,['#ffd27a','#fff3c4'],26,{up:2.4,r:.6,g:.4,l:1.9});
+ if(c===9)S.P.forEach((_,q)=>pop(q,['#ff9a3c','#e0692a','#ffd27a'],16,{up:3,r:1.3}));
+ if(c===10)hurt.forEach(q=>pop(q,['#c4283c','#ff8a9a'],18,{up:2.6,r:1}));
+ if(c===11){const l=S.beast?.at;if(l>=0){V.focus([V.LC[l]],.45);V.beast.roar();pin(p,'+2 to the hunt',...V.LC[l])}}
+ if(c===12){V.night(1);setTimeout(()=>V.night(S.over?1:0),2600*pace());pop(p,['#6fd8ff','#f0fbff','#b59bff'],26,{up:2.2,r:1.2,g:.6,l:2})}
+ if(c===13){at(S).lands.forEach(l=>S.good[l.id]===3&&setTimeout(()=>V.burst(V.LC[l.id][0],.4,V.LC[l.id][1],['#9aff9e','#5a4a38','#c9d8b2'],22,{up:3,r:1.4}),Math.random()*700*pace()));hurt.forEach(q=>pop(q,['#9aff9e','#8d8496'],20,{up:2,r:2}))}}

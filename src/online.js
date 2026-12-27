@@ -74,7 +74,7 @@ async function tell({e,S:X},hurry){const t=()=>run,p=e.p,N=NET;
  if(e.t==='reveal'){busy=true;note='';S.seen=0;draw();await beastScene();return}
  if(e.t==='hunt'){hunted(p,e.n,e.land,e.won);return wait(e.won?p?3300:2600:p?1200:500)}
  if(e.t==='draw'){busy=true;draw();if(!p&&S.pick)return;await reveal(p,e.card);if(here()&&p&&e.card===2&&S.open!==null)note=`${nm(p)} is choosing a rival.`;return}
- if(e.t==='omen'){$('omen').hidden=true;note=`${p?OMENS[e.card].n+'. ':''}${result(e.card,e.mv,p)}`;fiend(e.card,e.mv,p);moves(e.mv);if(e.card===0&&q)pin(p,p?`${nm(p)} gains a guard`:'A guard joins you',...q);chat(p,'draw',.4);sfx(e.mv.some(m=>m.to===0)?'card':'none');draw();$('say').querySelector('span').textContent=note;return wait(2000)}
+ if(e.t==='omen'){$('omen').hidden=true;note=`${p?OMENS[e.card].n+'. ':''}${result(e.card,e.mv,p)}`;fiend(e.card,e.mv,p);cardFx(e.card,e.mv,p);moves(e.mv);if(e.card===0&&q)pin(p,p?`${nm(p)} gains a guard`:'A guard joins you',...q);chat(p,'draw',.4);sfx(e.mv.some(m=>m.to===0)?'card':'none');draw();$('say').querySelector('span').textContent=note;return wait(2000)}
  if(e.t==='trade'){if(kind==='mine')close();sfx('trade');e.give.forEach((n,g)=>n&&fly(g,seat(p,g),seat(e.q,g),n));e.get.forEach((n,g)=>n&&fly(g,seat(e.q,g),seat(p,g),n,200));note=`${nm(p)} traded ${words(e.give)} to ${e.q?nm(e.q):'you'} for ${words(e.get)}.`;chat(p,'deal',.6);draw();$('say').querySelector('span').textContent=note;return wait(1000)}
  if(e.t==='merchant'){sfx('trade');e.give.forEach((n,g)=>n&&fly(g,seat(p,g),seat(-1),n));e.get.forEach((n,g)=>n&&fly(g,seat(-1),seat(p,g),n,200));note=`${nm(p)} bought ${words(e.get)} from the merchant.`;draw();$('say').querySelector('span').textContent=note;return wait(900)}
  if(e.t==='slow'){sfx('turn');if(p)note=`${nm(p)} is taking a while. Their turn ends in ${e.left} seconds.`;else banner(0,'Still there?',`Your turn ends in ${e.left} seconds`)}
@@ -90,7 +90,7 @@ function settle(){const o=S.off,me=S.turn===0,N=NET;clearTimeout(N.sent);if(S.ov
  if(o&&o.p===0&&N.shut!==o.id)mine(o);else if(kind==='mine')close();
  if(!me&&kind==='trade')close();
  if(S.draft.length){busy=!me;if(me){if(kind==='deal')close();if(mode?.w!=='start'){sfx('turn');banner(0,`Place your ${NTH[S.draft.length>4?0:1]} village`,'Gold spots are the best ones left');return startMode()}}return draw()}
- if(me&&S.pick){busy=true;draw();if($('omen').hidden||!$('omen').querySelector('[data-q]'))reveal(0,S.open,targets(S,0)).then(q=>{if(q!==undefined&&NET===N)send({t:'pick',q})});return}
+ if(me&&S.pick){busy=true;draw();if($('omen').hidden||!$('omen').querySelector('[data-q]'))reveal(0,S.open,picks(S,0,S.open)).then(q=>{if(q!==undefined&&NET===N)send({t:'pick',q})});return}
  busy=!me||S.open!==null;if(me&&S.rolled&&!mode&&N.near!==S.round){N.near=S.round;near()}if(!me)N.near=0;draw()}
 function send(a){const N=NET;if(!N)return;busy=true;draw();const m={...a,r:Date.now()+'-'+(Math.random()*1e6|0)};if(N.role==='h')ref?.act(0,m);else N.I.set(N.path+'/a/'+N.seat,JSON.stringify(m)).catch(()=>{if(NET===N&&!showing&&S?.net)settle()});clearTimeout(N.sent);N.sent=setTimeout(()=>{if(NET===N&&!showing&&S?.net){busy=S.turn!==0;settle()}},7000)}
 
