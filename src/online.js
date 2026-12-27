@@ -18,7 +18,7 @@ function io(){if(!ioP){ioP=(async()=>{const u='https://www.gstatic.com/firebasej
 
 const seats=v=>{const o={};for(const s of[1,2,3])if(v?.[s]?.u)o[s]={u:v[s].u,n:clean(v[s].n)||'Player'};return o};
 const remember=()=>{const N=NET;if(N)LS.set('gravenmoorNet',{role:N.role,code:N.code,name:N.name,t:Date.now(),...(N.role==='h'&&ref?{S:ref.S,sq:ref.sq,done:ref.done}:{})})};
-function enter(I,role,code,name){if(!S?.net){solo=S?.live&&!S.over?S:null;run++}Q=[];showing=false;busy=true;musicOn();
+function enter(I,role,code,name){if(!S?.net){solo=S?.live&&!S.over?S:null;soloSaga=saga;run++;scene?.end()}Q=[];showing=false;busy=true;musicOn();
  return NET={I,role,code,name,seat:0,hn:name,p:{},on:{},off:[],path:'rooms/'+code,started:false,gid:0,sq:0,live:true,heard:Date.now(),dark:false}}
 function presence(N){let was=false;N.off.push(N.I.live(ok=>{if(NET!==N)return;if(ok){was=true;N.I.gone(N.path+'/on/'+N.seat,false).catch(()=>{});N.I.set(N.path+'/on/'+N.seat,true).catch(()=>{})}if(was)N.live=ok;if(ref&&was)ref.hold=!ok;status()}));keepAwake()}
 /* ask the phone not to dim while people are playing together */
@@ -30,7 +30,8 @@ async function host(name,back){const I=await io();let code=back?.code;
  if(back){if(await I.get('rooms/'+code+'/host')!==I.uid)throw Error('gone')}
  else for(let i=0;;i++){code=Array.from({length:4},()=>LETTERS[Math.random()*LETTERS.length|0]).join('');try{await I.set('rooms/'+code,{host:I.uid,created:I.now,info:{hn:name,on:false,off:false},on:{0:true}});break}catch(e){if(i>3)throw e}}
  const N=enter(I,'h',code,name);let first=true;
- if(back?.S){mend(back.S);ref=referee(back);N.started=true;I.set(N.path+'/info/off',false).catch(()=>{})}
+ if(back?.S){mend(back.S);ref=referee(back);N.started=true}
+ if(back)I.set(N.path+'/info/off',false).catch(()=>{});
  N.off.push(I.on(N.path+'/p',v=>{if(NET!==N)return;const was=Object.keys(N.p).length;N.p=seats(v);if(ref)for(const s of[1,2,3])ref.seat(s,N.p[s]?.n||'');else if(Object.keys(N.p).length>was&&!first)sfx('seat');
    if(first){first=false;if(ref){ref.emit({t:'sync'});ref.run()}}lobby()}),
   I.on(N.path+'/on',v=>{if(NET!==N)return;N.on=v||{};if(ref)for(const s of[1,2,3])if(N.p[s])ref.setAway(s,N.on[s]===false);lobby()}),
@@ -51,18 +52,19 @@ async function join(code,name){const I=await io(),path='rooms/'+code,info=await 
  presence(N);remember();lobby(true)}
 function quit(why=''){const N=NET;if(!N)return;NET=null;ref?.stop();ref=null;Q=[];for(const f of N.off)try{f()}catch(e){}N.I.stay(N.path+'/on/'+N.seat).catch(()=>{});
  (async()=>{try{if(N.role==='h')await N.I.set(N.path,null);else{await N.I.set(N.path+'/on/'+N.seat,null);await N.I.set(N.path+'/p/'+N.seat,null)}}catch(e){}})();LS.set('gravenmoorNet',null);awake?.release?.().catch?.(()=>{});awake=null;
- run++;mode=null;$('omen').hidden=true;V?.mark('path',[]);V?.heat(S,null);V?.night(0);status();if(S?.net||solo){S=solo;solo=null}if(S?.live&&!S.over)resume();else{S=newGame(4,Math.random()*1e9|0);old=null;busy=true;note='Welcome to the valley.';V?.setup(S);draw();menu()}if(why){NV={v:'home',msg:why};friends()}}
+ run++;scene?.end();mode=null;$('omen').hidden=true;V?.mark('path',[]);V?.heat(S,null);V?.night(0);status();if(S?.net){saga=soloSaga;seen0=null}if(S?.net||solo){S=solo;solo=null}if(S?.live&&!S.over)resume();else{S=newGame(4,Math.random()*1e9|0);old=null;busy=true;note='Welcome to the valley.';V?.setup(S);draw();menu()}if(why){NV={v:'home',msg:why};friends()}}
 
 /* ---------- the table, as news arrives ---------- */
 function recv(t){const N=NET;let v;try{v=safe(JSON.parse(t))}catch(e){return}if(!N||!v?.S?.P||v.S.gid===N.gid&&v.sq<N.sq||v.S.gid<N.gid)return;N.gid=v.S.gid;N.sq=v.sq;N.heard=Date.now();N.started=true;v.S.deck=Array(Math.min(99,v.S.deck|0)).fill(0);v.S.live=1;Q.push(v);if(!showing)play()}
 async function play(){const N=NET;showing=true;try{while(NET===N&&Q.length){const v=Q.shift();await tell(v,Q.length>3||document.hidden)}}finally{if(NET===N||!NET)showing=false}if(NET===N&&S?.net)settle()}
 /* show one piece of news. When this device has fallen behind it skips straight to the newest table */
 async function tell({e,S:X},hurry){const t=()=>run,p=e.p,N=NET;
- if(!S?.net||S.gid!==X.gid){run++;$('omen').hidden=true;close();S=X;old=null;mode=null;talk={};warned=X.last;note='';busy=true;V?.setup(S);V?.night(0);dayBreak();V?.mark('path',[]);V?.heat(S,null);V?.setDice(S.dice);draw();if(e.t==='deal')dealt();else if(X.over)finale(e.f,true);return}
+ if(!S?.net||S.gid!==X.gid){run++;scene?.end();saga=[];seen0=null;$('omen').hidden=true;close();S=X;old=null;mode=null;talk={};warned=X.last;note='';busy=true;V?.setup(S);V?.night(0);dayBreak();V?.mark('path',[]);V?.heat(S,null);V?.setDice(S.dice);draw();if(e.t==='deal')dealt();else if(X.over)finale(e.f,true);return}
  if(X.turn!==S.turn||!X.turn&&!X.draft.length&&mode?.w==='start'){mode=null;V?.mark('path',[])}
  if(e.t!=='seat'&&e.t!=='ans'&&e.t!=='slow'&&kind==='deal')close();
  if(kind.startsWith('ask')&&kind!=='ask'+X.off?.id)close();
- if(e.t==='over'){S=X;close();finale(e.f);return}
+ /* the results show once, even if the news of the ending was missed or arrives again when the host reloads */
+ if(X.over&&(!S.over||e.t==='over')){const was=S.over;S=X;if(!was){close();finale(e.f)}return}
  if(hurry){S=X;$('omen').hidden=true;if(e.t==='roll')V?.setDice(e.d);return draw()}
  const now=run,here=()=>run===now&&NET===N;
  if(e.t==='roll'){busy=true;await doRoll({e,X});if(!here())return;S=X;return}
@@ -124,7 +126,7 @@ function lobby(force){const N=NET;if(!N||!force&&(kind!=='door'||S?.net))return;
  door(`<p class="lab">Join code</p><div class="big4" aria-label="${[...N.code].join(' ')}">${N.code}</div><div class="chairs">${[0,1,2,3].map(seat1).join('')}</div>${NV.msg?`<p class="oops">${NV.msg}</p>`:''}
  ${h?`${btn('share','Send invite',n>1?'':'go')}${btn('start',n>1?`Start with ${n} players`:'Start with 3 computers',n>1?'go':'')}<p>Your device runs the game, so keep this page open and your screen on. If you step away, everyone waits for you.</p>${n<4?`<button class="btn thin" data-hard="1">Computer players: ${hard?'Sharp':'Relaxed'}</button>`:''}`:`<p class="wait">${N.on[0]===false?`Waiting for ${N.hn} to come back.`:N.started?'Finding your seat…':`Waiting for ${N.hn} to start the game.`}</p>`}<button class="btn thin" data-leave="1">Leave</button>`,(d,b)=>{if(d.share)share(b);if(d.start){NV.msg='';startNet()}if(d.hard){hard=!hard;save();lobby()}if(d.free)N.I.set(N.path+'/p/'+d.free,null).catch(()=>{});if(d.leave)quit()})}
 /* the menu while an online game is on */
-function netMenu(){const N=NET;if(!S?.net)return lobby(true);const h=N.role==='h',n=S.P.filter(x=>x.name).length;sheet(`<h2 style="text-align:center">Online game</h2>${RULE}<div class="big4 mid" aria-label="${[...N.code].join(' ')}">${N.code}</div><p style="text-align:center">${h?'You’re hosting.':`${N.hn} is hosting.`}${n<4?' Friends can still join with this code and take over a computer’s seat.':''}</p><button class="btn go" data-x="1">Back to the table</button>${n<4?'<button class="btn" data-share="1">Send invite</button>':''}<div class="two"><button class="btn" data-how="1">How to play</button><button class="btn" data-set="1">Settings</button></div><button class="btn" data-leave="1">Leave the game</button>`,(d,b)=>{if(d.share)share(b);if(d.how)how();if(d.set)settings();if(d.leave)sheet(`<h2>Leave the game?</h2><p>${h?'You’re hosting, so this ends the game for everyone.':'The computer will play your seat. You can come back with the same code.'}</p><button class="btn go" data-stay="1">Stay</button><button class="btn" data-bye="1">${h?'End the game':'Leave'}</button>`,d=>{if(d.stay){close();if(!showing)settle()}if(d.bye)quit()},{lock:true,kind:'leave'})})}
+function netMenu(){const N=NET;if(!S?.net)return lobby(true);const h=N.role==='h',n=S.P.filter(x=>x.name).length;sheet(`<h2 style="text-align:center">Online game</h2>${RULE}<div class="big4 mid" aria-label="${[...N.code].join(' ')}">${N.code}</div><p style="text-align:center">${h?'You’re hosting.':`${N.hn} is hosting.`}${n<4?' Friends can still join with this code and take over a computer’s seat.':''}</p>${h&&S.over?'<button class="btn go" data-n="1">Play again</button>':''}<button class="btn ${h&&S.over?'':'go'}" data-x="1">Back to the table</button>${n<4?'<button class="btn" data-share="1">Send invite</button>':''}<div class="two"><button class="btn" data-how="1">How to play</button><button class="btn" data-set="1">Settings</button></div><button class="btn" data-leave="1">Leave the game</button>`,(d,b)=>{if(d.n)return startNet();if(d.share)share(b);if(d.how)how();if(d.set)settings();if(d.leave)sheet(`<h2>Leave the game?</h2><p>${h?'You’re hosting, so this ends the game for everyone.':'The computer will play your seat. You can come back with the same code.'}</p><button class="btn go" data-stay="1">Stay</button><button class="btn" data-bye="1">${h?'End the game':'Leave'}</button>`,d=>{if(d.stay){close();if(!showing)settle()}if(d.bye)quit()},{lock:true,kind:'leave'})})}
 /* a link that ends in #join-abcd opens the join screen with the code filled in */
 function invited(){const m=/^#join-([a-z]{4})$/i.exec(location.hash);if(!m||!canNet()||NET)return false;try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}NV={v:'join',msg:'',code:m[1].toUpperCase()};friends();if(!$('pn').value)$('pn').focus();return true}
 addEventListener('hashchange',invited);

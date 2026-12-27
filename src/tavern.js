@@ -2,7 +2,7 @@
 (function storm(){setTimeout(()=>{if(!document.hidden&&S?.live&&V&&!calm){V.bolt();const d=2200-1300*tense;if(ambient)setTimeout(()=>rumble(1.6+1.2*tense),d)}storm()},38000+Math.random()*45000)})();
 
 /* ---------- the storyteller: one line now and then, only for things worth telling ---------- */
-let told0=0,seen0=null,saga=[];
+let told0=0,seen0=null,saga=[],soloSaga=[];
 /* in a line, {n} is the player's name and [a|b] picks the words for them or for you */
 const spin=(t,p)=>t.replace(/\[([^|\]]*)\|([^\]]*)\]/g,(_,a,b)=>p?a:b).replace(/\{n\}/g,nm(p)).replace(/\{who\}/g,F(p).who.replace(/^the /,''));
 const YARN={
