@@ -36,6 +36,7 @@ Then go to http://localhost:8000. You need an internet connection, because three
 | `src/scenes.js`, `src/ending.js` | The cutscenes, the hunt and the ending |
 | `src/lands.js` | The living lands: swaying trees, moving light, and the surge when a land pays out |
 | `src/seats.js` | The rivals' 3D figures: their bones, breathing and gestures |
+| `src/props.js` | The things on and around the table: tankards, purse, dagger, candlesticks and stools. Their 3D shapes load from `art/props.json` |
 | `src/tavern.js`, `src/rivals.js` | The tavern's sounds and storyteller, and the rivals round the table |
 | `src/referee.js` | Runs an online game on the host's device: checks moves, plays the computer seats, keeps hands secret |
 | `src/online.js` | The connection, the lobby and join screens, and trading with people |
