@@ -38,9 +38,9 @@ function speakOut(t){if(story<2||!window.speechSynthesis)return;try{speechSynthe
 function mark1(k,p,xy,t){saga.push({k,p,xy,t,r:S.round});if(saga.length>40)saga.splice(1,1)}
 function watch(){if(!S||S.draft.length)return;const sc=S.P.map((_,p)=>score(S,p)),top1=Math.max(...sc),L=leaders(),only=a=>a.filter(x=>x).length===1?a.indexOf(true):-1,n={d:S.num.join(),lead:sc.filter(x=>x===top1).length===1?sc.indexOf(top1):-1,top1,towns:S.site.map(x=>x?.town?1:0),nt:S.site.filter(x=>x?.town).length,tro:S.P.map(x=>x.trophies||0),road:only(L[0]),guard:only(L[1]),cards:S.P.map(x=>total(x.goods)),near:top1>=GOAL-2,l0:0,r0:0,g0:0},o=seen0;seen0=n;
  if(!o||o.d!==n.d){n.l0=n.lead;n.r0=n.road;n.g0=n.guard;return}n.l0=n.lead>=0?n.lead:o.l0;n.r0=n.road>=0?n.road:o.r0;n.g0=n.guard>=0?n.guard:o.g0;
- for(let p=0;p<S.n;p++)if(n.tro[p]>o.tro[p]){mark1('trophy',p,V?.LC[o.beast??0],`${nm(p)} drove off the Hollowhide`);yarn('trophy',p,true)}
+ for(let p=0;p<S.n;p++)if(n.tro[p]>o.tro[p]){mark1('trophy',p,V?.LC[o.beast??0],`${nm(p)} drove off the Hollowhide`);yarn('trophy',p,true);if(!p){const q=1+Math.random()*3|0;setTimeout(()=>lean(q,'awe'),5600*pace())}}
  n.towns.forEach((x,i)=>{if(x&&!o.towns[i]){const p=S.site[i].p;mark1('castle',p,V?.SITE[i],o.nt?`${nm(p)} raised a castle`:`${nm(p)} raised the first castle`);yarn(o.nt?'more':'castle',p,!o.nt)}});
- if(n.lead>=0&&o.l0!==n.lead&&S.round>1){mark1('lead',n.lead,V?.SITE[S.P[n.lead].spot],`${nm(n.lead)} took the lead with ${n.top1} points`);yarn('lead',n.lead)}
+ if(n.lead>=0&&o.l0!==n.lead&&S.round>1){mark1('lead',n.lead,V?.SITE[S.P[n.lead].spot],`${nm(n.lead)} took the lead with ${n.top1} points`);if(!yarn('lead',n.lead))lean(n.lead,'gloat');if(!n.lead){const q=[1,2,3].filter(q=>!S.P[q].name).sort((a,b)=>sc[b]-sc[a])[0];q&&setTimeout(()=>lean(q,'envy'),2600*pace())}else if(o.l0===0)setTimeout(()=>lean(n.lead,'gloat'),2600*pace())}
  if(n.near&&!o.near)yarn('close',sc.indexOf(top1),true);
  if(n.road>=0&&n.road!==o.r0&&S.round>2){mark1('road',n.road,V?.SITE[S.P[n.road].spot],`${nm(n.road)} opened the farthest road`);yarn('road',n.road)}
  if(n.guard>=0&&n.guard!==o.g0&&S.round>2)yarn('guard',n.guard);

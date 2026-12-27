@@ -91,7 +91,7 @@ const gloom=s=>s.last?1:Math.max(0,Math.min(1,(Math.max(...s.P.map((_,p)=>score(
 const dark=s=>s.last||s.P.some((_,p)=>score(s,p)>=GOAL-4);
 function draw1(s,p){cost(s,p,'omen').forEach((c,i)=>s.P[p].goods[i]-=c);if(!s.deck.length)s.deck=shuffle(s,OMENS.flatMap((o,i)=>Array(o.q).fill(i)));s.drew=true;/* after dark, one calm card in three is swapped for a monster still in the deck */const m=s.deck.findIndex(c=>c>0&&c<4);let c=s.deck.pop();if(dark(s)&&(c<1||c>3)&&m>=0&&m<s.deck.length&&!ri(s,3))[c,s.deck[m]]=[s.deck[m],c];return s.open=c}
 const targets=(s,p)=>s.P.map((_,q)=>q).filter(q=>q!==p&&q>=0&&!is(s,q,2)&&total(s.P[q].goods)>0);
-function omen(s,p,to){const c=s.open,mv=[],take=(q,k,dest)=>{for(let i=0;i<k;i++){const G=s.P[q].goods,m=G.indexOf(Math.max(...G));if(!G[m])return;G[m]--;if(dest>=0)s.P[dest].goods[m]++;mv.push({from:q,to:dest,g:m,n:1})}},gain=(g,n)=>{s.P[p].goods[g]+=n;mv.push({from:-1,to:p,g,n})};s.open=null;
+function omen(s,p,to){const c=s.open,mv=[],take=(q,k,dest)=>{for(let i=0;i<k;i++){const G=s.P[q].goods,m=G.indexOf(Math.max(...G));if(!G[m])return;G[m]--;if(dest>=0){s.P[dest].goods[m]++;s.P[q].sore={p:dest,till:s.round+2}}mv.push({from:q,to:dest,g:m,n:1})}},gain=(g,n)=>{s.P[p].goods[g]+=n;mv.push({from:-1,to:p,g,n})};s.open=null;
  if(c===0)s.P[p].guards++;
  if(c===1){const g=s.P.map(x=>x.guards),lo=Math.min(...g);g.forEach((n,q)=>{if(n===lo&&!is(s,q,2))take(q,2,-1)})}
  if(c===2){const T=targets(s,p);if(!T.includes(to))to=T.sort((a,b)=>score(s,b)-score(s,a)||total(s.P[b].goods)-total(s.P[a].goods))[0];if(to!==undefined)take(to,1,p)}
@@ -130,7 +130,7 @@ function goal(s,p){const LINKS=at(s).links,NEAR=at(s).near,G=s.P[p].goods,out=[]
  return out.sort((a,b)=>b.score-a.score)}
 /* what a swap is worth to player q: positive means they come out ahead. give and get are amounts of all four goods, seen from the asker. */
 const wants=(s,q)=>cost(s,q,(goal(s,q)[0]||{w:'village'}).w);
-function gainFor(s,q,from,give,get,c){const G=[...s.P[q].goods];let v=score(s,from)-score(s,q)>=3?-.5:0;
+function gainFor(s,q,from,give,get,c){const G=[...s.P[q].goods];let v=score(s,from)-score(s,q)>=3?-.5:0;/* a player who was robbed holds a grudge for two rounds, and wants more to deal */const z=s.P[q].sore;if(z&&z.p===from&&z.till>=s.round)v-=.9;
  for(let i=0;i<4;i++){for(let k=0;k<get[i];k++){v-=G[i]<=c[i]?1.7:Math.max(.5,1.05-.1*(G[i]-c[i]));G[i]--}for(let k=0;k<give[i];k++){v+=G[i]<c[i]?1.6:Math.max(.45,1-.12*(G[i]-c[i]));G[i]++}}return v}
 const willing=(s,q,from)=>!(s.last&&score(s,from)>=score(s,q)+2);
 /* the answer to a mixed offer: {ok}, {no:reason}, or {want}: the smallest extra payment that would settle it */
