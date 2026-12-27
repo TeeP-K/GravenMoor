@@ -6,8 +6,10 @@ const unwrap=b=>ac.decodeAudioData(b);
 const packUp=()=>packed??=sndFile('pack.json','json').catch(()=>{packed=null;return{}});setTimeout(packUp,1500);
 let opened=false;function openPack(){if(opened)return;opened=true;packUp().then(async d=>{if(!Object.keys(d).length){opened=false;return}for(const[k,l]of Object.entries(d))await Promise.all(l.map(b=>unwrap(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer).then(x=>(takes[k]??=[]).push(x)).catch(()=>{})));packed={}})}
 const bedOf=n=>loops[n]??=sndFile(n+'.mp3','arrayBuffer').then(unwrap).catch(e=>{delete loops[n];throw e});
+/* how loud the whole game is: the sounds, the tavern and the music together */
+const LOUD=.6;let main0=null;const master=()=>{if(!main0){main0=ac.createGain();main0.gain.value=LOUD;main0.connect(ac.destination)}return main0};
 /* everything short goes through one gentle limiter, so a pile of sounds never crackles */
-const out=()=>{if(!ac)return null;if(!bus){bus=ac.createDynamicsCompressor();bus.threshold.value=-8;bus.knee.value=6;bus.ratio.value=8;bus.attack.value=.003;bus.release.value=.2;bus.connect(ac.destination)}return bus};
+const out=()=>{if(!ac)return null;if(!bus){bus=ac.createDynamicsCompressor();bus.threshold.value=-8;bus.knee.value=6;bus.ratio.value=8;bus.attack.value=.003;bus.release.value=.2;bus.connect(master())}return bus};
 const lastAt={},lastTake={};
 /* one of a sound's takes, never the same one twice running, a hair higher or lower each time */
 function voice(n,{gain=1,rate=1,at=0,to}={}){const l=takes[n];if(!l?.length)return null;let i=Math.random()*l.length|0;if(i===lastTake[n]&&l.length>1)i=(i+1)%l.length;lastTake[n]=i;const b=ac.createBufferSource(),g=ac.createGain();b.buffer=l[i];b.playbackRate.value=rate;g.gain.value=gain;b.connect(g).connect(to||out());b.start(ac.currentTime+at);return g}
@@ -30,7 +32,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('button'),n=b?t
 /* a background that goes round without a seam. The file holds a spare second at each end, so the join is never at its edge */
 const round1=b=>{const s=ac.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.5;s.loopEnd=.5+Math.round(b.duration-2);return s};
 const fadeOut=(m,src)=>{const t=ac.currentTime;m.gain.cancelScheduledValues(t);m.gain.setValueAtTime(m.gain.value,t);m.gain.linearRampToValueAtTime(0,t+.6);setTimeout(()=>{src.forEach(o=>{try{o.stop()}catch(e){}});m.disconnect()},700)};
-function bedOn(n,v){const m=ac.createGain(),o={m,src:[]};m.gain.setValueAtTime(.0001,ac.currentTime);m.gain.linearRampToValueAtTime(1,ac.currentTime+4);m.connect(ac.destination);bedOf(n).then(b=>{if(o.off)return;const s=round1(b),g=ac.createGain();g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.linearRampToValueAtTime(v,ac.currentTime+3);s.connect(g).connect(m);s.start(0,.5+Math.random()*10);o.src.push(s)}).catch(()=>{});return o}
+function bedOn(n,v){const m=ac.createGain(),o={m,src:[]};m.gain.setValueAtTime(.0001,ac.currentTime);m.gain.linearRampToValueAtTime(1,ac.currentTime+4);m.connect(master());bedOf(n).then(b=>{if(o.off)return;const s=round1(b),g=ac.createGain();g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.linearRampToValueAtTime(v,ac.currentTime+3);s.connect(g).connect(m);s.start(0,.5+Math.random()*10);o.src.push(s)}).catch(()=>{});return o}
 
 /* the tavern: steady rain and a low fire. Nothing short is ever played on top of it, because a phone turns that into random blips */
 let room0=null;
