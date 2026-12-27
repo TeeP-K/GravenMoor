@@ -2,7 +2,7 @@
 const GOODS=['blackwood','silver','nightshade','bone'],GOAL=14,AWARD=2;
 /* every player is dealt one hero at random; K holds each passive's strength, tuned with computer-only games */
 const HEROES=['highwayman','woodsman','hunter','peddler','gravedigger','mason','wayfarer','seer'];
-const K={early:[6,4,2,0],bite:1,howl:2,fee:2,pity:1,stone:1,free:1,start:{seer:[0,0,0,-1],gravedigger:[0,0,1,1],peddler:[1,0,1,0],mason:[0,-1,0,0],woodsman:[-1,0,0,0]}};
+const K={early:[6,4,2,0],bite:1,howl:2,fee:2,pity:1,stone:1,free:1,start:{highwayman:[0,0,1,0],hunter:[0,0,-1,0],seer:[0,0,0,-1],gravedigger:[1,0,1,1],peddler:[1,0,1,0],mason:[0,-1,0,0],woodsman:[-1,0,0,0]}};
 const is=(s,p,h)=>s.P[p].hero===h;
 function cost(s,p,w){const c=[...COST[w]];if(w==='town'&&is(s,p,5))c[1]-=K.stone;if(w==='path'&&s.P[p].free)c[0]=c[1]=0;if(w==='omen'&&is(s,p,7))c[2]=0;return c}
 const COST={path:[1,1,0,0],village:[1,0,2,2],town:[0,3,2,0],omen:[0,0,1,1]};
