@@ -30,7 +30,7 @@ async function host(name,back){const I=await io();let code=back?.code;
  if(back){if(await I.get('rooms/'+code+'/host')!==I.uid)throw Error('gone')}
  else for(let i=0;;i++){code=Array.from({length:4},()=>LETTERS[Math.random()*LETTERS.length|0]).join('');try{await I.set('rooms/'+code,{host:I.uid,created:I.now,info:{hn:name,on:false,off:false},on:{0:true}});break}catch(e){if(i>3)throw e}}
  const N=enter(I,'h',code,name);let first=true;
- if(back?.S){ref=referee(back);N.started=true;I.set(N.path+'/info/off',false).catch(()=>{})}
+ if(back?.S){mend(back.S);ref=referee(back);N.started=true;I.set(N.path+'/info/off',false).catch(()=>{})}
  N.off.push(I.on(N.path+'/p',v=>{if(NET!==N)return;const was=Object.keys(N.p).length;N.p=seats(v);if(ref)for(const s of[1,2,3])ref.seat(s,N.p[s]?.n||'');else if(Object.keys(N.p).length>was&&!first)sfx('trade');
    if(first){first=false;if(ref){ref.emit({t:'sync'});ref.run()}}lobby()}),
   I.on(N.path+'/on',v=>{if(NET!==N)return;N.on=v||{};if(ref)for(const s of[1,2,3])if(N.p[s])ref.setAway(s,N.on[s]===false);lobby()}),
@@ -67,9 +67,11 @@ async function tell({e,S:X},hurry){const t=()=>run,p=e.p,N=NET;
  const now=run,here=()=>run===now&&NET===N;
  if(e.t==='roll'){busy=true;await doRoll({e,X});if(!here())return;S=X;return}
  S=X;const q=V?.SITE[S.P[p]?.spot];if(e.t==='turn')filled();
- if(e.t==='turn'){if(S.draft.length){note=p?`${nm(p)} is choosing a ${NTH[e.k>4?0:1]} village.`:'';return draw()}busy=true;if(!p)sfx('turn');note=p?`${nm(p)}’s turn.`:'';draw();if(!p)V?.wideView();banner(p,p?`${nm(p)}’s turn`:'Your turn',S.last?'Last one before the Long Night':'');return wait(p?800:350)}
+ if(e.t==='turn'){if(S.draft.length){note=p?`${nm(p)} is choosing a ${NTH[e.k>4?0:1]} village.`:'';return draw()}busy=true;if(!p)sfx('turn');note=p?`${nm(p)}’s turn.`:'';draw();if(!p)V?.wideView();banner(p,p?`${nm(p)}’s turn`:'Your turn',S.last?'Last one before the Long Night':'');return wait(p?1050:350)}
  if(e.t==='place'){sfx('build');draw();pin(p,p?`${nm(p)}’s ${NTH[e.k]} village`:'Your village',...V.SITE[e.i]);chat(p,'build',.35);return wait(800)}
  if(e.t==='build'){sfx('build');note=p?`${nm(p)} built a ${w1(e.w)}.`:'';draw();pin(p,p?`${nm(p)} built a ${w1(e.w)}`:e.w==='path'?'Road built':'+1 point',...V.spotPos(e.w,e.at));if(S.last&&!warned){warned=true;banner(p,`${score(S,p)} points!`,'The Long Night falls when this round ends')}if(p&&e.w!=='path')chat(p,'build',.5);return wait(p?700:150)}
+ if(e.t==='reveal'){busy=true;note='';S.seen=0;draw();await beastScene();return}
+ if(e.t==='hunt'){hunted(p,e.n,e.land,e.won);return wait(e.won?p?3300:2600:p?1200:500)}
  if(e.t==='draw'){busy=true;draw();if(!p&&S.pick)return;await reveal(p,e.card);if(here()&&p&&e.card===2&&S.open!==null)note=`${nm(p)} is choosing a rival.`;return}
  if(e.t==='omen'){$('omen').hidden=true;note=`${p?OMENS[e.card].n+'. ':''}${result(e.card,e.mv,p)}`;fiend(e.card,e.mv,p);moves(e.mv);if(e.card===0&&q)pin(p,p?`${nm(p)} gains a guard`:'A guard joins you',...q);chat(p,'draw',.4);sfx(e.mv.some(m=>m.to===0)?'card':'none');draw();$('say').querySelector('span').textContent=note;return wait(2000)}
  if(e.t==='trade'){if(kind==='mine')close();sfx('trade');e.give.forEach((n,g)=>n&&fly(g,seat(p,g),seat(e.q,g),n));e.get.forEach((n,g)=>n&&fly(g,seat(e.q,g),seat(p,g),n,200));note=`${nm(p)} traded ${words(e.give)} to ${e.q?nm(e.q):'you'} for ${words(e.get)}.`;chat(p,'deal',.6);draw();$('say').querySelector('span').textContent=note;return wait(1000)}

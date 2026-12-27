@@ -2,19 +2,20 @@
    move the players ask for, and tells each seat only what that seat may see. No drawing in here. */
 const LIMIT={turn:90,again:25,warn:30,away:12,ask:40,bot:20,pick:30};
 /* how long each kind of news takes to show, so the next one doesn't come too early */
-const SHOWN={deal:300,turn:1000,place:1100,roll:3750,draw:3500,omen:2400,trade:1300,merchant:1200,build:1050,road:800};
+const SHOWN={deal:300,reveal:8600,hunt:1500,turn:1250,place:1100,roll:3750,draw:3500,omen:2400,trade:1300,merchant:1200,build:1050,road:800};
 /* the game as one seat sees it: that seat becomes seat 0, other hands become a number of cards, and the deck and dice stay secret */
 function seatView(S,v,e,sq){
  const r=q=>q===undefined||q===null||q<0?q:(q-v+S.n)%S.n,turnA=a=>a.map((_,i)=>a[(i+v)%S.n]);
- const P=turnA(S.P).map((x,i)=>({hero:x.hero,goods:i?[total(x.goods),0,0,0]:[...x.goods],guards:x.guards,trades:x.trades,free:x.free,spot:x.spot,name:x.name||'',away:x.away?1:0}));
+ const P=turnA(S.P).map((x,i)=>({hero:x.hero,goods:i?[total(x.goods),0,0,0]:[...x.goods],guards:x.guards,trades:x.trades,trophies:x.trophies||0,free:x.free,spot:x.spot,name:x.name||'',away:x.away?1:0}));
  const off=S.off?{id:S.off.id,p:r(S.off.p),give:S.off.give,get:S.off.get,bot:S.off.bot||0,ans:turnA(S.off.ans)}:null;
  /* only the two players in a swap, and the asker of an offer, learn the details that are theirs */
  if(off&&off.p!==0)off.ans=off.ans.map((a,i)=>i?(a?'?':null):a);
  const ev={...e};for(const k of['p','q'])if(k in ev)ev[k]=r(ev[k]);
  if(ev.hits)ev.hits=ev.hits.map(h=>({...h,p:r(h.p)}));if(ev.pity)ev.pity=ev.pity.map(r);
  if(ev.mv)ev.mv=ev.mv.map(m=>({...m,from:r(m.from),to:r(m.to),g:m.from>=0&&m.to>=0&&m.from!==v&&m.to!==v?-1:m.g}));
+ if(ev.won)ev.won={w:r(ev.won.w),help:ev.won.help.map(r)};
  if(ev.f)ev.f={awards:ev.f.awards.map(a=>({...a,v:turnA(a.v),w:a.w.map(r)})),total:turnA(ev.f.total),winner:r(ev.f.winner)};
- return{sq,e:ev,S:{v:5,net:1,gid:S.gid,n:S.n,map:S.map,num:S.num,good:S.good,pity:[],site:S.site.map(x=>x&&{p:r(x.p),town:x.town}),link:S.link.map(r),P,deck:S.deck.length,drew:S.drew,open:S.open??null,turn:r(S.turn),round:S.round,first:r(S.first),draft:S.draft.map(r),rolled:S.rolled,dice:S.dice,last:S.last,over:S.over,off,pick:!!S.pick&&S.turn===v}}}
+ return{sq,e:ev,S:{v:5,net:1,gid:S.gid,n:S.n,map:S.map,num:S.num,good:S.good,pity:[],site:S.site.map(x=>x&&{p:r(x.p),town:x.town}),link:S.link.map(r),P,deck:S.deck.length,drew:S.drew,open:S.open??null,turn:r(S.turn),round:S.round,first:r(S.first),draft:S.draft.map(r),rolled:S.rolled,dice:S.dice,last:S.last,over:S.over,off,pick:!!S.pick&&S.turn===v,seen:S.seen,beast:S.beast?{at:S.beast.at,next:S.beast.next,need:S.beast.need,rest:S.beast.rest,fled:S.beast.fled,pot:turnA(S.beast.pot)}:null}}}
 /* news(seat,text) sends a view to a seat; keep() saves the game; pace scales the pauses in tests */
 class Referee{
  constructor({S,sq=0,done={},news,keep=()=>{},pace=()=>1}){Object.assign(this,{S,sq,done,news,keep,pace,need:null,idle:0,slow:{},gone:{},dead:false,ids:sq});this.last=Date.now();this.clock=setInterval(()=>this.tick(),250)}
@@ -55,12 +56,13 @@ class Referee{
  async run(){const S=this.S,ok=()=>!this.dead;
   while(ok()&&S.draft.length){const p=S.turn;this.emit({t:'turn',p,k:S.draft.length});const free=()=>openSites(S);let a=this.here(p)?await this.wait(p,a=>a.t==='place'&&free().includes(a.i)):(await this.nap(900));if(!ok())return;
    const i=a?.t==='place'?a.i:bestStart(S,p);place(S,i);await this.say({t:'place',p,i,k:S.draft.length>=4?0:1})}
+  if(ok()&&S.beast&&!S.seen){S.seen=1;await this.say({t:'reveal'})}
   while(ok()&&!S.over){const p=S.turn;S.off=null;if(S.open!==null)await this.finish(p);else if(!S.rolled)await this.say({t:'turn',p});if(!ok())return;
    if(this.here(p))await this.person(p);else await this.computer(p);if(!ok())return;S.off=null;S.pick=false;endTurn(S)}
   if(ok()){this.f=festival(S);this.emit({t:'over',f:this.f})}}
  async finish(p,to){const S=this.S,card=S.open;S.pick=false;const mv=omen(S,p,to);await this.say({t:'omen',p,card,mv})}
  async person(p){const S=this.S,ok=a=>{
-   if(a.t==='build')return['path','village','town'].includes(a.w)&&can(S,p,a.w)&&spots(S,p,a.w).includes(a.i);if(a.t==='draw')return canDraw(S,p);if(a.t==='end'||a.t==='calm')return true;
+   if(a.t==='build')return['path','village','town'].includes(a.w)&&can(S,p,a.w)&&spots(S,p,a.w).includes(a.i);if(a.t==='draw')return canDraw(S,p);if(a.t==='hunt')return cards(a.give)&&total(a.give)>0&&canHunt(S,p)&&this.holds(p,a.give)&&total(a.give)<=S.beast.need-total(S.beast.pot);if(a.t==='end'||a.t==='calm')return true;
    if(a.t==='merchant')return cards(a.give)&&cards(a.get)&&this.holds(p,a.give)&&!a.give.some((n,i)=>n&&a.get[i])&&merchantTakes(S,p,a.give,a.get);
    if(a.t==='offer')return cards(a.give)&&cards(a.get)&&total(a.get)>0&&total(a.get)<6&&this.holds(p,a.give)&&!a.give.some((n,i)=>n&&a.get[i]);
    if(a.t==='deal'){const o=S.off,w=o&&(o.ans[a.q]==='yes'?o.give:o.ans[a.q]);return o&&o.p===p&&a.id===o.id&&cards(w)&&this.holds(p,w)&&this.holds(a.q,o.get)}};
@@ -71,6 +73,7 @@ class Referee{
    if(a.t==='deal'){const o=S.off,w=o.ans[a.q]==='yes'?o.give:o.ans[a.q];S.off=null;swap(S,p,a.q,w,o.get);await this.say({t:'trade',p,q:a.q,give:w,get:o.get});continue}
    S.off=null;
    if(a.t==='merchant'){merchantSwap(S,p,a.give,a.get);await this.say({t:'merchant',p,give:a.give,get:a.get})}
+   if(a.t==='hunt'){const land=S.beast.at,won=hunt(S,p,a.give);await this.say({t:'hunt',p,n:total(a.give),land,won},won?3300:900)}
    if(a.t==='build'){build(S,p,a.w,a.i);await this.say({t:'build',p,w:a.w,at:a.i},300)}
    if(a.t==='draw'){const card=draw1(S,p);let to;if(card===2&&targets(S,p).length){S.pick=true;this.emit({t:'draw',p,card});const x=await this.wait(p,a=>a.t==='pick'&&targets(S,p).includes(a.q),LIMIT.pick);if(this.dead)return;to=x?.q}else await this.say({t:'draw',p,card});if(this.dead)return;await this.finish(p,to)}}}
  price(q,p,give,get){const a=answer(this.S,q,p,give,get);return a.ok?(total(give)?'yes':'no'):a.want||'no'}
@@ -83,5 +86,6 @@ class Referee{
    if(e.type==='draw')await this.say({t:'draw',p,card:e.card});if(e.type==='omen')await this.say({t:'omen',p,card:e.card,mv:e.mv});
    const one=(g,n)=>[0,0,0,0].map((_,i)=>i===g?n:0);
    if(e.type==='trade')await this.say({t:'trade',p,q:e.q,give:one(e.give,e.n),get:one(e.get,1)});if(e.type==='merchant')await this.say({t:'merchant',p,give:e.pay,get:one(e.get,1)});if(e.type==='build')await this.say({t:'build',p,w:e.w,at:e.at});
+   if(e.type==='hunt')await this.say({t:'hunt',p,n:total(e.give),land:e.land,won:e.won},e.won?3600:1500);
    x=g.next()}}}
 const cards=a=>Array.isArray(a)&&a.length===4&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=60);

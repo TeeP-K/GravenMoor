@@ -6,13 +6,13 @@ const L=require('./browser'),people=+process.argv[2]||4,out=process.argv[3],NAME
 const T0=Date.now(),until=async(p,f,a,ms=20000)=>p.waitForFunction(f,a,{polling:50,timeout:ms}),check=(n,v)=>{console.log(v?'ok  ':'FAIL',n,((Date.now()-T0)/1e3|0)+'s');if(!v)process.exitCode=1};
 const dress=p=>p.evaluate(()=>{const c=document.getElementById('c');c.setPointerCapture=()=>{};window.__skip=1});
 /* taps whatever the screen offers, like a person in a hurry */
-const autoplay=p=>p.evaluate(()=>{const $=i=>document.getElementById(i),log=window.__log={sent:0,asks:0,deals:0,events:0,wide:[]},W=new Set();let turn='',tried=0;
+const autoplay=p=>p.evaluate(()=>{const $=i=>document.getElementById(i),log=window.__log={hunts:0,sent:0,asks:0,deals:0,events:0,wide:[]},W=new Set();let turn='',tried=0;
  const tap=(x,y)=>{for(const t of['pointerdown','pointerup'])$('c').dispatchEvent(new PointerEvent(t,{pointerId:1,clientX:x,clientY:y}))},pickOf=l=>l[Math.random()*l.length|0],on=b=>b&&b.getAttribute('aria-disabled')!=='true';
  window.__auto=setInterval(()=>{const S=__g.S;if(window.__still||!S?.net||S.over)return;const sh=!$('sheet').hidden;
   document.querySelectorAll('button').forEach(b=>{const r=b.getBoundingClientRect();if(r.width&&(r.right>innerWidth+1||r.left<-1))W.add('off '+b.textContent.slice(0,20))});const d=$('sheet').firstElementChild;if(sh&&d.scrollWidth>d.clientWidth+1)W.add('sheet '+d.textContent.slice(0,30));log.wide=[...W];
   const T=S.round+'/'+S.turn;if(T!==turn){turn=T;tried=0}
   if(!$('omen').hidden){const q=document.querySelector('#omen [data-q]')||document.querySelector('#omen [data-ok]');if(q){q.click();log.events++}return}
-  if(sh){const go=document.querySelector('#sheet [data-go]');if(go)return go.click();
+  if(sh){const hu=document.querySelector('#sheet [data-throw]');if(hu){const g=[...document.querySelectorAll('#sheet .pick')].filter(b=>b.getAttribute('aria-disabled')!=='true');if(g.length&&Math.random()<.6)g[Math.random()*g.length|0].click();else if(hu.getAttribute('aria-disabled')!=='true'){hu.click();log.hunts++}else document.querySelector('#sheet [data-x]').click();return}const go=document.querySelector('#sheet [data-go]');if(go)return go.click();
    const r=[...document.querySelectorAll('#sheet [data-r]')];if(r.length){log.asks++;return pickOf(r).click()}
    if(document.querySelector('#sheet [data-other]')){log.asks++;const y=document.querySelector('#sheet [data-y]');return(Math.random()<.6&&y?y:Math.random()<.5?document.querySelector('#sheet [data-other]'):document.querySelector('#sheet [data-n]')).click()}
    const ok=document.querySelector('#sheet [data-ok]');if(ok){if(on(ok))return ok.click();return pickOf([...document.querySelectorAll('#sheet .pick')].filter(on)).click()}
@@ -21,7 +21,7 @@ const autoplay=p=>p.evaluate(()=>{const $=i=>document.getElementById(i),log=wind
    const x=document.querySelector('#sheet [data-x]');if(x)x.click();return}
   const roll=document.querySelector('[data-a=roll]');if(roll)return roll.click();const yes=document.querySelector('[data-a=yes]');if(yes)return yes.click();
   if(document.querySelector('[data-a=no]')||document.querySelector('#act .big[aria-disabled]')){const o=__g.V.opts();if(o.length){const k=pickOf(o);tap(k[1],k[2])}return}
-  const end=document.querySelector('[data-a=end]');if(!end)return;const tip=document.querySelector('#act .tip');if(tip&&tried++<6)return tip.click();end.click()},40)});
+  const end=document.querySelector('[data-a=end]');if(!end)return;if(S.beast?.at>=0&&window.__hq!==T&&S.P[0].goods.reduce((a,x)=>a+x)>3&&!$('beast').hidden){window.__hq=T;return $('beast').click()}const tip=document.querySelector('#act .tip');if(tip&&tried++<6)return tip.click();end.click()},40)});
 const snap=async(p,n)=>{if(!out)return;await p.evaluate(()=>{window.__skip=0;const t=performance.now();for(let k=0;k<4;k++)__frame(t+k*50)});await p.screenshot({path:`${out}/${n}.png`});await p.evaluate(()=>window.__skip=1)};
 let ALL=[];(async()=>{const t0=Date.now(),H=await L.open(...SIZE[0],.03,{online:process.env.REAL?'real':1}),P=ALL=[H.p];await dress(H.p);await snap(H.p,'menu');
  await H.p.click('[data-friends]');await H.p.fill('#pn',NAMES[0]);await snap(H.p,'friends');await H.p.click('[data-host]');await H.p.waitForSelector('.chairs');const code=await H.p.textContent('.big4');await snap(H.p,'room1');console.log('code',code);
