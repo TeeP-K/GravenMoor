@@ -34,7 +34,7 @@ const OMENS=[{n:'The Night Watch',q:8,t:'A guard joins you. Guards keep werewolv
  {n:'Fresh Tracks',q:2,t:'Your scouts add 2 to the hunt for the Hollowhide in your name. If it has fled, a guard joins you instead.'},
  {n:'Will-o’-the-Wisps',q:2,t:'The wisps turn 2 of your most common card into 2 of your rarest.'},
  {n:'The Grave Tide',q:2,m:1,t:'The dead rise against castles. Everyone loses 1 card for each castle they own beyond their number of guards.'}];
-const monster=c=>!!OMENS[c]?.m;
+const DECK=OMENS.reduce((a,o)=>a+o.q,0),monster=c=>!!OMENS[c]?.m;
 function newGame(n,seed,hero,map){const s={v:5,seed:seed|0,n,map:0,num:[],good:[],pity:[],site:[],link:[],P:[],deck:[],drew:false,open:null,turn:0,round:1,rolled:false,dice:[0,0],last:false,over:false};
  s.map=map??ri(s,MAPS.length);const m=at(s);s.site=m.at.map(()=>null);s.link=m.links.map(()=>-1);
  /* every game deals the goods and numbers afresh: an even share of each, shuffled over the lands. The same good may land side by side; only equal numbers are kept apart */

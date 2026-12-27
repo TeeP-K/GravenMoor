@@ -3,7 +3,7 @@
 function moments(){const lead=saga.filter(m=>m.k==='lead').at(-1),w=m=>m===lead?5:{castle:/first/.test(m.t)?4:1.5,trophy:3.5,road:2,lead:1}[m.k]||0;return saga.map((m,i)=>[m,i]).filter(([m])=>m.xy).sort((a,b)=>w(b[0])-w(a[0])).slice(0,4).sort((a,b)=>a[1]-b[1]).map(x=>x[0])}
 const NUM=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
 function sagaScene(){const M=moments();if(M.length<2)return Promise.resolve();const d=2.7,B=[[0,'So this is how it went.',()=>V.shot({x:0,z:0,k:.9,yaw:.3,pitch:.7},1500)]];
- M.forEach((m,i)=>B.push([1.9+i*d,`${i===M.length-1?'And in':'In'} the ${NUM[m.r]||m.r+'th'} round, ${m.t[0]==='Y'?'you'+m.t.slice(3):m.t}.`,()=>{const[x,z]=m.xy;V.shot({x,z,k:.36,yaw:i%2?.45:-.45,pitch:.62,up:.4},1500);setTimeout(()=>{V.burst(x,.8,z,[col(m.p),'#fff3c4','#ffd34d'],40,{up:4,r:1.6,l:1.4});V.ping(x,z,col(m.p));sfx(m.k==='castle'?'build':m.k==='trophy'?'flee':m.k==='road'?'build':'award')},1100*pace())}]));
+ M.forEach((m,i)=>B.push([1.9+i*d,`${i===M.length-1?'And in':'In'} the ${NUM[m.r]||m.r+'th'} round, ${m.p?m.t:'you'+m.t.slice(3)}.`,()=>{const[x,z]=m.xy;V.shot({x,z,k:.36,yaw:i%2?.45:-.45,pitch:.62,up:.4},1500);setTimeout(()=>{V.burst(x,.8,z,[col(m.p),'#fff3c4','#ffd34d'],40,{up:4,r:1.6,l:1.4});V.ping(x,z,col(m.p));sfx(m.k==='castle'?'build':m.k==='trophy'?'flee':m.k==='road'?'build':'award')},1100*pace())}]));
  return cutscene(B,2.1+M.length*d,()=>V.shot({x:0,z:0,k:1,yaw:0,pitch:1.12},900))}
 /* one ending for each hero: two lines, their colours, and what happens on the moor */
 const ENDS=[
