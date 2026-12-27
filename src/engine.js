@@ -51,9 +51,14 @@ function spots(s,p,w){const r=reach(s,p),LINKS=at(s).links;if(w==='path')return 
  if(w==='village')return[...r].filter(i=>roomy(s,i));if(w==='town')return s.site.map((_,i)=>i).filter(i=>s.site[i]&&s.site[i].p===p&&!s.site[i].town);return[]}
 const roadMemo=new Map();
 function longest(s,p){const own=s.link.map((o,i)=>o===p?i:'').join()+s.map;let v=roadMemo.get(own);if(v===undefined){v=walk(s,p);if(roadMemo.size>4000)roadMemo.clear();roadMemo.set(own,v)}return v}
-function walk(s,p){const LINKS=at(s).links,E=LINKS.map((l,i)=>i).filter(i=>s.link[i]===p),used=new Set();let best=0;
- const go=(at,n)=>{if(n>best)best=n;for(const i of E)if(!used.has(i)&&(LINKS[i].a===at||LINKS[i].b===at)){used.add(i);go(LINKS[i].a===at?LINKS[i].b:LINKS[i].a,n+1);used.delete(i)}};
- for(const i of new Set(E.flatMap(i=>[LINKS[i].a,LINKS[i].b])))go(i,0);return best}
+/* The longest run through a road network without using a road twice. Trying every way round takes far too long once the
+   roads loop back on themselves, so each step first works out the most that could still be reached (a run can leave out
+   no fewer than half of the odd crossings) and gives up on routes that can't beat the best. STEPS is a safety limit. */
+const STEPS=20000;
+function walk(s,p){const LINKS=at(s).links,near={};s.link.forEach((o,i)=>{if(o===p){const{a,b}=LINKS[i];(near[a]??=[]).push([i,b]);(near[b]??=[]).push([i,a])}});const used=new Set(),mask=[0,0,0,0],been=new Set();let best=0,left=STEPS;/* the same roads used in another order lead to the same place */
+ const reachable=v=>{const seen=new Set([v]),todo=[v];let n=0,odd=0;while(todo.length){const x=todo.pop();let k=0;for(const[i,y]of near[x])if(!used.has(i)){k++;if(!seen.has(y)){seen.add(y);todo.push(y)}}n+=k;if((k%2===1)!==(x===v))odd++}return n/2-Math.ceil(Math.max(0,odd-1)/2)};
+ const go=(v,n)=>{if(n>best)best=n;if(left<=0)return;const key=v+'/'+mask;if(been.has(key))return;been.add(key);left--;if(n+reachable(v)<=best)return;for(const[i,y]of near[v])if(!used.has(i)){used.add(i);mask[i>>5]^=1<<(i&31);go(y,n+1);used.delete(i);mask[i>>5]^=1<<(i&31)}};
+ for(const v of Object.keys(near).map(Number).sort((a,b)=>near[b].length%2-near[a].length%2))go(v,0);return best}
 /* starting villages: any empty spot */
 const openSites=s=>s.site.map((_,i)=>i).filter(i=>roomy(s,i));
 function place(s,i){const p=s.draft.shift();s.site[i]={p,town:false};s.P[p].spot??=i;s.turn=s.draft.length?s.draft[0]:s.first;if(!s.draft.length)prowl(s)}
