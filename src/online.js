@@ -58,7 +58,7 @@ function recv(t){const N=NET;let v;try{v=safe(JSON.parse(t))}catch(e){return}if(
 async function play(){const N=NET;showing=true;try{while(NET===N&&Q.length){const v=Q.shift();await tell(v,Q.length>3||document.hidden)}}finally{if(NET===N||!NET)showing=false}if(NET===N&&S?.net)settle()}
 /* show one piece of news. When this device has fallen behind it skips straight to the newest table */
 async function tell({e,S:X},hurry){const t=()=>run,p=e.p,N=NET;
- if(!S?.net||S.gid!==X.gid){run++;$('omen').hidden=true;close();S=X;old=null;mode=null;talk={};warned=X.last;note='';busy=true;V?.setup(S);V?.night(0);V?.mark('path',[]);V?.heat(S,null);V?.setDice(S.dice);draw();if(e.t==='deal')dealt();else if(X.over)finale(e.f);return}
+ if(!S?.net||S.gid!==X.gid){run++;$('omen').hidden=true;close();S=X;old=null;mode=null;talk={};warned=X.last;note='';busy=true;V?.setup(S);V?.night(0);dayBreak();V?.mark('path',[]);V?.heat(S,null);V?.setDice(S.dice);draw();if(e.t==='deal')dealt();else if(X.over)finale(e.f,true);return}
  if(X.turn!==S.turn||!X.turn&&!X.draft.length&&mode?.w==='start'){mode=null;V?.mark('path',[])}
  if(e.t!=='seat'&&e.t!=='ans'&&e.t!=='slow'&&kind==='deal')close();
  if(kind.startsWith('ask')&&kind!=='ask'+X.off?.id)close();

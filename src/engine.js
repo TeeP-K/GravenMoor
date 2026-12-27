@@ -81,7 +81,10 @@ function hunt(s,p,give){const b=s.beast;give.forEach((n,g)=>s.P[p].goods[g]-=n);
  Object.assign(b,{at:-1,rest:HUNT.rest,need:b.need+HUNT.more,pot:s.P.map(()=>0),fled:b.fled+1,lead:undefined,next:ri(s,B.length)});if(score(s,w)>=GOAL)s.last=true;return{w,help,from}}
 /* omens: pay, turn over the top card, then resolve it. Every effect comes back as moves of cards: from (-1 is the bank), to (-1 is the bank), good, number */
 const canDraw=(s,p)=>!s.drew&&can(s,p,'omen');
-function draw1(s,p){cost(s,p,'omen').forEach((c,i)=>s.P[p].goods[i]-=c);if(!s.deck.length)s.deck=shuffle(s,OMENS.flatMap((o,i)=>Array(o.q).fill(i)));s.drew=true;return s.open=s.deck.pop()}
+/* night draws in as the leader nears the goal: 0 at dusk, 1 when the Long Night is about to fall */
+const gloom=s=>s.last?1:Math.max(0,Math.min(1,(Math.max(...s.P.map((_,p)=>score(s,p)))-3)/(GOAL-3)));
+const dark=s=>s.last||s.P.some((_,p)=>score(s,p)>=GOAL-4);
+function draw1(s,p){cost(s,p,'omen').forEach((c,i)=>s.P[p].goods[i]-=c);if(!s.deck.length)s.deck=shuffle(s,OMENS.flatMap((o,i)=>Array(o.q).fill(i)));s.drew=true;/* after dark, one calm card in three is swapped for a monster still in the deck */const m=s.deck.findIndex(c=>c>0&&c<4);let c=s.deck.pop();if(dark(s)&&(c<1||c>3)&&m>=0&&m<s.deck.length&&!ri(s,3))[c,s.deck[m]]=[s.deck[m],c];return s.open=c}
 const targets=(s,p)=>s.P.map((_,q)=>q).filter(q=>q!==p&&q>=0&&!is(s,q,2)&&total(s.P[q].goods)>0);
 function omen(s,p,to){const c=s.open,mv=[],take=(q,k,dest)=>{for(let i=0;i<k;i++){const G=s.P[q].goods,m=G.indexOf(Math.max(...G));if(!G[m])return;G[m]--;if(dest>=0)s.P[dest].goods[m]++;mv.push({from:q,to:dest,g:m,n:1})}},gain=(g,n)=>{s.P[p].goods[g]+=n;mv.push({from:-1,to:p,g,n})};s.open=null;
  if(c===0)s.P[p].guards++;

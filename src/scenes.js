@@ -30,3 +30,14 @@ function hunted(p,give,land,won){const q=V?.beast.at||[...V.LC[land].slice(0,1),
  setTimeout(()=>{V?.burst(q[0],1.6,q[2],['#ffd27a','#8dffb0'],16+n*5,{r:1.4,up:2});if(!won)V?.beast.roar()},620*pace());sfx(won?'flee':'beast');note=won?`${nm(won.w)} drove off the ${BNAME} and ${won.w?'takes':'take'} a trophy worth 1 point.${won.help.length?` ${won.help.map(nm).join(' and ')} ${won.help.length>1||!won.help[0]?'gain':'gains'} a guard.`:''}`:`${nm(p)} threw ${n} card${n>1?'s':''} at the ${BNAME}. It needs ${S.beast.need-total(S.beast.pot)} more.`;
  draw();if(p||won)$('say').querySelector('span').textContent=note;if(won){V?.focus([V.LC[land]],.5);const[a,b]=V.LC[land];setTimeout(()=>{banner(won.w,`${nm(won.w)} drove it off!`,'A trophy worth 1 point');pin(won.w,'+1 trophy',a,b);won.help.forEach(h=>{const s=V.SITE[S.P[h].spot];s&&pin(h,h?`${nm(h)} gains a guard`:'You gain a guard',...s)})},500*pace());setTimeout(()=>{if(!mode)near2()},3300*pace());if(S.last&&!warned)filled()}}
 const near2=()=>S.turn===0&&!busy&&S.rolled?near():V?.wideView();
+
+/* ---------- nightfall ---------- */
+/* large quiet words over the board */
+function hush(t,sub=''){$('hush')?.remove();const d=document.createElement('div');d.id='hush';d.innerHTML=t+(sub?`<small>${sub}</small>`:'');document.body.append(d);setTimeout(()=>d.remove(),3500)}
+let hour=-1,day='';const dayBreak=()=>{hour=-1;tense=0;V?.snuff(0)};
+function darken(){if(!S)return;const d=S.num.join();if(d!==day){day=d;dayBreak()}if(S.over&&hour<0)return;const k=S.draft.length?0:gloom(S),h1=S.last?3:dark(S)?2:k>=.36?1:0;V?.dusk(k,hour<0);tense=k;if(hour>=0&&h1>hour&&h1<3){sfx('knell');setTimeout(()=>hush(h1===1?'Night falls':'The dark hour',h1===1?'Shutters close across the moor.':'Someone is close to winning. More event cards are monsters now.'),900*pace())}hour=Math.max(hour,h1)}
+/* the candles go out one by one before the final count */
+function nightScene(){const n=V.candles,B=[[0,'The last hour burns low.',()=>{V.shot({x:0,z:1,k:.95,yaw:-.22,pitch:.72},2600);sfx('knell')}]],who=S.P.map((_,p)=>p).sort((a,b)=>score(S,b)-score(S,a))[0];
+ for(let i=0;i<n;i++)B.push([1.7+i*(3.4/n),null,()=>{V.snuff(i+1);sfx('snuff')}]);
+ B.push([2.6,'One by one, the candles go out.',null],[5.3,who?`${nm(who)} built the most. But the night counts more than walls.`:'You built the most. But the night counts more than walls.',()=>{V.night(1);sfx('howl');V.shot({x:0,z:0,k:1,yaw:.14,pitch:.95},2800)}]);B.sort((a,b)=>a[0]-b[0]);
+ return cutscene(B,8.8,()=>{V.night(1);V.snuff(Math.max(0,n-3));V.shot({x:0,z:0,k:1,yaw:0,pitch:1.12},900)})}
