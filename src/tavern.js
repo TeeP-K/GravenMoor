@@ -1,17 +1,17 @@
 /* ---------- the tavern's own sounds: a crackling hearth, rain on the glass, a low hum of company, thunder far away ---------- */
 let room0=null;
-function roomOn(){if(!ac||room0||!ambient||!out())return;const m=ac.createGain(),t=ac.currentTime,src=[];m.gain.setValueAtTime(.0001,t);m.gain.linearRampToValueAtTime(1,t+3);m.connect(ac.destination);
- const loop1=(type,f,q,v,wob,rate)=>{const b=ac.createBufferSource(),k=ac.createBiquadFilter(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();b.buffer=hiss;b.loop=true;k.type=type;k.frequency.value=f;k.Q.value=q;g.gain.value=v;l.frequency.value=rate;lg.gain.value=v*wob;l.connect(lg).connect(g.gain);b.connect(k).connect(g).connect(m);b.start(t,Math.random());l.start();src.push(b,l)};
- loop1('highpass',3800,.3,.011,.35,.11);loop1('bandpass',900,.6,.012,.4,.07);/* rain */loop1('lowpass',170,.5,.075,.45,.6);/* the fire breathing */
- /* people talking in the next room is only a warm, steady hum: single voices came through a phone speaker as random blips */
- loop1('bandpass',310,.9,.03,.3,.13);loop1('bandpass',540,1.1,.014,.45,.21);
- /* embers: soft, low and never sharp enough to sound like a click */
- const snap=()=>{const at2=ac.currentTime+.01,b=ac.createBufferSource(),k=ac.createBiquadFilter(),g=ac.createGain(),v=.015+Math.random()**2*.04,l=.05+Math.random()*.06;b.buffer=hiss;k.type='bandpass';k.frequency.value=500+Math.random()*900;k.Q.value=.8;g.gain.setValueAtTime(.0001,at2);g.gain.linearRampToValueAtTime(v,at2+.012);g.gain.exponentialRampToValueAtTime(.0001,at2+.012+l);b.connect(k).connect(g).connect(m);b.start(at2,Math.random());b.stop(at2+l+.04)};
- const step=()=>{if(!room0)return;if(!document.hidden&&ac.state==='running'&&Math.random()<.45)snap();room0.timer=setTimeout(step,160+Math.random()*320)};room0={m,src};step()}
+/* one long, seamless bed of rain and low fire. Nothing is played on top of it: short sounds came through a phone speaker as random blips */
+const roomBed=()=>{const r=ac.sampleRate,n=r*14|0,x=r*2|0,d=new Float32Array(n+x);let slow=0,deep=0,soft=0,fire=0;const a1=1-Math.exp(-6.283*140/r),a2=1-Math.exp(-6.283*3400/r),a3=1-Math.exp(-6.283*500/r),a4=1-Math.exp(-6.283*2/r);
+ for(let i=0;i<n+x;i++){const w=Math.random()*2-1,v=Math.random()*2-1;slow+=(w-slow)*a1;deep+=(slow-deep)*a1;soft+=(v-soft)*a2;fire+=(soft-fire)*a3;d[i]=deep*1.5+(soft-fire)*.055*(1+.25*Math.sin(i/r*.9))}
+ const b=ac.createBuffer(1,n,r),o=b.getChannelData(0);for(let i=0;i<n;i++){const u=i/x;o[i]=i<x?d[i]*Math.sin(u*1.5708)+d[n+i]*Math.cos(u*1.5708):d[i]}return b};
+let bed0=null;
+function roomOn(){if(!ac||room0||!ambient||!out())return;const m=ac.createGain(),t=ac.currentTime,b=ac.createBufferSource();m.gain.setValueAtTime(.0001,t);m.gain.linearRampToValueAtTime(.5,t+4);m.connect(ac.destination);b.buffer=bed0??=roomBed();b.loop=true;b.connect(m);b.start(t);room0={m,src:[b]}}
+/* thunder far off: it swells and rolls away, with no crack at the front */
+function rumble(v){if(!room0)return;const t=ac.currentTime+.05,b=ac.createBufferSource(),k=ac.createBiquadFilter(),g=ac.createGain();b.buffer=bed0;b.loop=true;k.type='lowpass';k.frequency.value=150;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+1.1);g.gain.linearRampToValueAtTime(v*.55,t+2.2);g.gain.linearRampToValueAtTime(v*.7,t+3);g.gain.linearRampToValueAtTime(0,t+6.5);b.connect(k).connect(g).connect(room0.m);b.start(t,Math.random()*9);b.stop(t+6.6)}
 function roomOff(){if(!room0)return;const{m,src,timer}=room0;clearTimeout(timer);room0=null;m.gain.cancelScheduledValues(ac.currentTime);m.gain.setValueAtTime(m.gain.value,ac.currentTime);m.gain.linearRampToValueAtTime(0,ac.currentTime+.6);setTimeout(()=>{src.forEach(o=>{try{o.stop()}catch(e){}});m.disconnect()},700)}
 addEventListener('pointerdown',()=>{try{ac&&roomOn()}catch(e){}},true);
 /* now and then lightning shows at the windows, and the thunder follows. It comes closer as the night deepens */
-(function storm(){setTimeout(()=>{if(!document.hidden&&S?.live&&V&&!calm){V.bolt();const d=2200-1300*tense;if(ambient)setTimeout(()=>{puffOf(0,2.6,90,.3+.25*tense,.6);puffOf(.25,1.8,60,.3+.2*tense,.7)},d)}storm()},38000+Math.random()*45000)})();
+(function storm(){setTimeout(()=>{if(!document.hidden&&S?.live&&V&&!calm){V.bolt();const d=2200-1300*tense;if(ambient)setTimeout(()=>rumble(1.6+1.2*tense),d)}storm()},38000+Math.random()*45000)})();
 
 /* ---------- the storyteller: one line now and then, only for things worth telling ---------- */
 let told0=0,seen0=null,saga=[];
