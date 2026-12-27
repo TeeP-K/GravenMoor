@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 
 page = (SRC / "game.html").read_text(encoding="utf-8")
-for marker, name in {"/*MODELS*/": "models.json", "/*ENGINE*/": "engine.js", "/*BEAST*/": "beast.js", "/*LANDS*/": "lands.js", "/*SEATS*/": "seats.js", "/*PROPS*/": "props.js", "/*SCENES*/": "scenes.js", "/*TAVERN*/": "tavern.js", "/*RIVALS*/": "rivals.js", "/*ENDING*/": "ending.js", "/*REFEREE*/": "referee.js", "/*ONLINE*/": "online.js"}.items():
+for marker, name in {"/*MODELS*/": "models.json", "/*ENGINE*/": "engine.js", "/*SOUND*/": "sound.js", "/*BEAST*/": "beast.js", "/*LANDS*/": "lands.js", "/*SEATS*/": "seats.js", "/*PROPS*/": "props.js", "/*SCENES*/": "scenes.js", "/*TAVERN*/": "tavern.js", "/*RIVALS*/": "rivals.js", "/*ENDING*/": "ending.js", "/*REFEREE*/": "referee.js", "/*ONLINE*/": "online.js"}.items():
     if page.count(marker) != 1:
         raise SystemExit(f"src/game.html should contain {marker} exactly once")
     page = page.replace(marker, (SRC / name).read_text(encoding="utf-8"))

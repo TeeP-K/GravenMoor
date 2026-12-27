@@ -1,15 +1,3 @@
-/* ---------- the tavern's own sounds: a crackling hearth, rain on the glass, a low hum of company, thunder far away ---------- */
-let room0=null;
-/* one long, seamless bed of rain and low fire. Nothing is played on top of it: short sounds came through a phone speaker as random blips */
-const roomBed=()=>{const r=ac.sampleRate,n=r*14|0,x=r*2|0,d=new Float32Array(n+x);let slow=0,deep=0,soft=0,fire=0;const a1=1-Math.exp(-6.283*140/r),a2=1-Math.exp(-6.283*3400/r),a3=1-Math.exp(-6.283*500/r),a4=1-Math.exp(-6.283*2/r);
- for(let i=0;i<n+x;i++){const w=Math.random()*2-1,v=Math.random()*2-1;slow+=(w-slow)*a1;deep+=(slow-deep)*a1;soft+=(v-soft)*a2;fire+=(soft-fire)*a3;d[i]=deep*1.5+(soft-fire)*.055*(1+.25*Math.sin(i/r*.9))}
- const b=ac.createBuffer(1,n,r),o=b.getChannelData(0);for(let i=0;i<n;i++){const u=i/x;o[i]=i<x?d[i]*Math.sin(u*1.5708)+d[n+i]*Math.cos(u*1.5708):d[i]}return b};
-let bed0=null;
-function roomOn(){if(!ac||room0||!ambient||!out())return;const m=ac.createGain(),t=ac.currentTime,b=ac.createBufferSource();m.gain.setValueAtTime(.0001,t);m.gain.linearRampToValueAtTime(.5,t+4);m.connect(ac.destination);b.buffer=bed0??=roomBed();b.loop=true;b.connect(m);b.start(t);room0={m,src:[b]}}
-/* thunder far off: it swells and rolls away, with no crack at the front */
-function rumble(v){if(!room0)return;const t=ac.currentTime+.05,b=ac.createBufferSource(),k=ac.createBiquadFilter(),g=ac.createGain();b.buffer=bed0;b.loop=true;k.type='lowpass';k.frequency.value=150;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+1.1);g.gain.linearRampToValueAtTime(v*.55,t+2.2);g.gain.linearRampToValueAtTime(v*.7,t+3);g.gain.linearRampToValueAtTime(0,t+6.5);b.connect(k).connect(g).connect(room0.m);b.start(t,Math.random()*9);b.stop(t+6.6)}
-function roomOff(){if(!room0)return;const{m,src,timer}=room0;clearTimeout(timer);room0=null;m.gain.cancelScheduledValues(ac.currentTime);m.gain.setValueAtTime(m.gain.value,ac.currentTime);m.gain.linearRampToValueAtTime(0,ac.currentTime+.6);setTimeout(()=>{src.forEach(o=>{try{o.stop()}catch(e){}});m.disconnect()},700)}
-addEventListener('pointerdown',()=>{try{ac&&roomOn()}catch(e){}},true);
 /* now and then lightning shows at the windows, and the thunder follows. It comes closer as the night deepens */
 (function storm(){setTimeout(()=>{if(!document.hidden&&S?.live&&V&&!calm){V.bolt();const d=2200-1300*tense;if(ambient)setTimeout(()=>rumble(1.6+1.2*tense),d)}storm()},38000+Math.random()*45000)})();
 
@@ -48,6 +36,6 @@ const busy1n=p=>S.off||S.turn===p;
 
 /* ---------- the opening: rain, the hearth, the old table, and the hero who takes a seat at it ---------- */
 function openScene(){const f=F(0);return cutscene([
- [0,'Rain on the glass. A fire that never quite goes out.',()=>{V.shot({x:-2,z:-9,k:1.05,yaw:.42,pitch:.12,up:5},1);V.shot({x:2,z:-7,k:.95,yaw:.1,pitch:.16,up:4},4200);setTimeout(()=>V.bolt(),1500*pace());if(ambient){puffOf(2.6,2.6,90,.4,.6)}}],
+ [0,'Rain on the glass. A fire that never quite goes out.',()=>{V.shot({x:-2,z:-9,k:1.05,yaw:.42,pitch:.12,up:5},1);V.shot({x:2,z:-7,k:.95,yaw:.1,pitch:.16,up:4},4200);setTimeout(()=>V.bolt(),1500*pace());setTimeout(()=>rumble(1),2600*pace())}],
  [3.7,'They still play for the moor here, at the old table.',()=>V.shot({x:0,z:0,k:.8,yaw:-.3,pitch:.6,up:.6},3300)],
  [7,`Tonight ${f.n} ${f.who} takes a chair.`,()=>{sfx('knell');V.shot({x:0,z:0,k:1,yaw:0,pitch:1.12},2600)}]],10.2,()=>V.shot({x:0,z:0,k:1,yaw:0,pitch:1.12},700))}
